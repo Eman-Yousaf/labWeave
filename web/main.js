@@ -1,0 +1,155 @@
+import {requirements,certificate,checkCertificate} from '../engine/index.ts'
+import {accept,diagnose} from './plan.js'
+import {day,stamp,names,roles,catalog,filterOffers,read,save,base} from './catalog.js'
+const $=s=>document.querySelector(s), money=n=>'$'+(n/100).toFixed(2), time=s=>s.slice(11,16)
+const offline=location.protocol==='file:', origins=offline?names.map((_,i)=>'https://sample'+i+'.invalid'):ORIGINS
+const dialog=$('dialog'),form=$('#req'),panel=$('#timeline'),badge=$('#badge')
+let req,offers=[],plan,query,used=false,busy=false
+$('#date').value=day
+$('#guide').textContent=GUIDE
+$('#scope').textContent=offline?'Offline samples · Edits affect this file in this browser only.':'Separate test origins · Edit in this page to keep the same storage partition. Revalidate after any change.'
+function reset(msg='Requirements changed'){
+ plan=query=req=null;offers=[];used=false
+ badge.textContent=msg;badge.className=''
+ $('#export').hidden=true;$('#change').textContent=''
+ $('#checks').textContent='No active verification'
+ $('#confirm').textContent='Confirm & review access →'
+ draw()
+}
+form.oninput=()=>reset()
+function values(){
+ return {budget:Math.round(+$('#budget').value*100),buffer:+$('#buffer').value,deadline:stamp($('#date').value,$('#by').value),qualification:$('#qual').value,objective:$('#goal').value}
+}
+function propose(r){
+ try{
+  requirements(r)
+  if(busy||!r.deadline.endsWith(':00.000Z'))throw Error('Use whole minutes when idle')
+  $('#date').value=r.deadline.slice(0,10);$('#by').value=time(r.deadline);$('#budget').value=r.budget/100
+  $('#buffer').value=r.buffer;$('#qual').value=r.qualification;$('#goal').value=r.objective
+  reset('Draft · review required');return {ok:true}
+ }catch(e){return {ok:false,reason:e.message}}
+}
+window.labweavePropose=propose
+window.labweaveRead=()=>({peers:origins.slice(1),requirements:req,offers,status:plan?.status||badge.textContent,conflicts:plan?.conflicts})
+$('#draft').onclick=()=>{
+ const m=/^Scan with ([\w.-]+) technician and process by (1[0-2]|[1-9]) (AM|PM) for \$(\d+(?:\.\d{1,2})?) with (\d+) minutes transfer$/i.exec($('textarea').value.trim())
+ const r=m&&propose({budget:Math.round(m[4]*100),buffer:+m[5],qualification:m[1],objective:$('#goal').value,deadline:stamp($('#date').value||day,String(+m[2]%12+(m[3].toUpperCase()==='PM'?12:0)).padStart(2,'0')+':00')})
+ $('#feedback').textContent=r?.ok?'Review the draft below.':r?.reason||'Unsupported request. Enter requirements manually.'
+}
+function fetchRows(i,q){
+ if(offline)return filterOffers(catalog(i,origins[i]),q)
+ return new Promise((resolve,reject)=>{
+  const f=document.createElement('iframe');f.hidden=true
+  function end(rows){clearTimeout(timer);removeEventListener('message',receive);f.remove();rows?resolve(rows):reject(Error(names[i]+' unavailable or storage denied'))}
+  const timer=setTimeout(()=>end(),5000)
+  function receive(e){if(e.source===f.contentWindow&&e.origin===origins[i])end(e.data?.offers)}
+  addEventListener('message',receive)
+  f.onload=()=>f.contentWindow.postMessage({action:'catalog',query:q},origins[i])
+  f.src=origins[i]+'/read.html';document.body.append(f)
+ })
+}
+function describe(q){return q.format+' workstation ≤ '+money(q.max)+' · start ≥ '+time(q.after)+' UTC · finish by '+time(q.by)}
+async function run(repair=false){
+ if(busy)return
+ try{
+  const r=values();requirements(r)
+  const q=repair?query:null, ids=repair?[4]:used?[1,2,3,4]:[1,2,3]
+  $('#permission').textContent=(offline?'Read offline samples from ':'Read availability, prices and compatibility from ')+ids.map(i=>origins[i]).join(', ')+(q?'. Send filter: '+describe(q):'. No requirements sent.')
+  dialog.returnValue='no';dialog.showModal()
+  await new Promise(done=>dialog.onclose=done)
+  if(dialog.returnValue!=='yes')return reset('UNKNOWN · permission denied')
+  busy=true;form.inert=true;panel.inert=true
+  badge.textContent='Reading offers…';badge.className='';$('#export').hidden=true
+  const fresh=(await Promise.all(ids.map(async i=>accept(i,origins[i],await fetchRows(i,q))))).flat()
+  const changes=repair?['Targeted read · '+fresh.length+' matching offers']:offers.flatMap(o=>{
+   const n=fresh.find(x=>x.providerOrigin===o.providerOrigin&&x.offerId===o.offerId)
+   return !n?[o.offerId+' withdrawn']:n.version!==o.version||n.start!==o.start||n.end!==o.end||n.amountMinor!==o.amountMinor||n.format!==o.format||n.qualification!==o.qualification?[o.offerId+' v'+o.version+' → v'+n.version+' · '+money(o.amountMinor)+' → '+money(n.amountMinor)+' · '+time(o.start)+' → '+time(n.start)]:[]
+  })
+  const previous=plan?.status
+  req=r;offers=repair?[...offers,...fresh]:fresh;used||=repair
+  const result=diagnose(req,offers);plan=result.plan;query=used?null:result.query
+  $('#change').textContent=(changes.length&&previous==='VERIFIED'?'Previous snapshot invalidated. ':'')+changes.join(' / ')
+  badge.textContent=plan.status+(plan.status==='VERIFIED'?' · '+(repair?'repaired':previous?'rechecked':'snapshot'):' · known offers')
+  badge.className=plan.status==='VERIFIED'?'ok':'warn'
+  $('#checks').textContent=plan.checks.length?plan.checks.map(x=>'✓ '+x.id).join('    '):plan.conflicts.join(' + ')||plan.reason
+  $('#confirm').textContent='Revalidate offers ↻'
+  $('#export').hidden=plan.status!=='VERIFIED'
+  draw()
+ }catch(e){reset('UNKNOWN · '+e.message)}
+ finally{busy=false;form.inert=false;panel.inert=false}
+}
+form.onsubmit=e=>{e.preventDefault();run()}
+function draw(){
+ const rows=plan?.selected.length?plan.selected:offers
+ panel.innerHTML='<small>01 &nbsp; / &nbsp; DEPENDENCIES &nbsp; · &nbsp; UTC</small><h2>Session timeline</h2>'
+ function add(tag,str,cls=''){const el=document.createElement(tag);el.className=cls;el.textContent=str;panel.append(el);return el}
+ if(!rows.length){
+  for(const title of ['01    Capture   /   3D scanner','02    Supervise   /   full coverage','03    Process   /   after transfer'])add('div',title,'empty')
+  add('p',plan?.reason||'Waiting for approved provider data.')
+ }else{
+  const start=Math.min(...rows.map(o=>Date.parse(o.start))),span=Math.max(...rows.map(o=>Date.parse(o.end)))-start
+  add('p',rows[0].start.slice(0,10)+' · Select a session for source details')
+  for(const o of rows){
+   const d=add('details','','slot'),s=document.createElement('summary')
+   s.textContent=o.offerId+'   /   '+time(o.start)+' – '+time(o.end)+'   ·   '+money(o.amountMinor)
+   const bar=document.createElement('div');bar.className=o.capability
+   bar.style.marginLeft=(Date.parse(o.start)-start)*100/span+'%';bar.style.width=(Date.parse(o.end)-Date.parse(o.start))*100/span+'%'
+   s.append(bar);d.append(s)
+   const info=document.createElement('p');info.textContent=o.providerOrigin+' · v'+o.version+' · '+(o.format||o.qualification)+' · '+o.start+' – '+o.end+' · fetched '+o.retrievedAt+' · expires '+o.expiresAt;d.append(info)
+  }
+  if(plan.finish)add('strong',money(plan.cost)+' / '+money(req.budget)+'    ·    Finish '+time(plan.finish)+' UTC')
+  add('p',plan.reason)
+ }
+ if(query){add('p','Keep scan and technician. Ask Flux for a '+describe(query),'warn');add('button','Review targeted request →').onclick=()=>run(true)}
+ else if(used&&plan.status==='INFEASIBLE')add('p','Alternative search exhausted. Review provider slots or requirements.')
+}
+draw()
+function stale(){
+ if(!plan)return
+ plan=null;query=null;badge.textContent='Stale · revalidate';badge.className='warn'
+ $('#export').hidden=true;$('#checks').textContent='Revalidation required'
+ panel.querySelector('button')?.remove()
+}
+setInterval(()=>{if(!busy&&offers.some(o=>Date.parse(o.expiresAt)<=Date.now()))stale()},1000)
+for(let i=1;i<origins.length;i++){
+ const b=document.createElement('button');b.className='ghost'
+ b.textContent=names[i]+' / '+roles[i]+' · '+origins[i]
+ $('#sites').append(b)
+ b.onclick=()=>{
+  const box=$('#edit');box.replaceChildren()
+  if(offline){
+   box.innerHTML='<label>Sample price · USD<input type=number min=0 max=100000 step=.01 required></label><button>Save price</button> <button class=ghost>Restore</button>'
+   const price=box.querySelector('input');price.value=read(i).price
+   box.querySelector('button').onclick=()=>{if(price.reportValidity()){save(i,{...read(i),price:+price.value});stale();box.replaceChildren()}}
+   box.querySelector('.ghost').onclick=()=>{save(i,base(i));stale();box.replaceChildren()}
+  }else{
+   const f=document.createElement('iframe');f.src=origins[i];f.title=names[i]+' catalog';box.append(f)
+   const close=document.createElement('button');close.textContent='Close editor';close.onclick=()=>box.replaceChildren();box.append(close)
+  }
+ }
+}
+addEventListener('message',e=>{
+ if(e.source===$('#edit iframe')?.contentWindow&&origins.slice(1).includes(e.origin)&&e.data==='catalog-changed')stale()
+})
+$('#export').onclick=async()=>{
+ try{
+  const data=await certificate(req,offers,plan.selected)
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='labweave.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+ }catch(e){$('#change').textContent=e.message}
+}
+$('input[type=file]').onchange=async e=>{
+ try{
+  const file=e.target.files[0];if(!file||file.size>500000)throw Error('Choose a JSON file ≤ 500 KB')
+  const v=await checkCertificate(JSON.parse(await file.text()))
+  $('#proof').textContent='Checks passed · '+money(v.cost)+' · '+(v.fresh?'within expiry':'stale')+' · no live refresh'
+ }catch(err){$('#proof').textContent='Rejected · '+err.message}
+}
+const m=METRICS
+if(m){
+ $('#metrics').textContent=m.agreement+' / '+m.tasks+' exhaustive matches · '+m.discovered+' feasible found · '+m.repaired+' repairs. Simulated reads, full vs guided:'
+ for(const [name,n] of [['Full',m.fullRequests],['Guided',m.targetRequests]]){
+  const p=document.createElement('p');p.textContent=name+' · '+n
+  const meter=document.createElement('progress');meter.max=m.fullRequests;meter.value=n;p.append(meter);$('#metrics').append(p)
+ }
+ $('#metrics').append('Guided objective worse in '+m.worse+' cases. No live model trials.')
+}

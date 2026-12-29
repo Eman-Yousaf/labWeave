@@ -1,0 +1,19 @@
+<div class="heading"><div><small>PROJECT 01 &nbsp; / &nbsp; RESOURCE PLANNING</small><h1>Scan to mesh</h1></div><span id="badge" role=status>Awaiting confirmation</span></div>
+<div class="grid"><article class="controls"><h2>Requirements</h2><p>Scan → process, with supervision throughout the scan.</p>
+<details><summary>Draft from a request</summary><p>Local template · use this exact pattern in UTC. Other requests require manual entry.</p>
+<textarea aria-label="Planning request">Scan with Optical technician and process by 2 PM for $80 with 30 minutes transfer</textarea><button id=draft class=ghost>Fill draft</button><p id=feedback role=status></p></details>
+<form id=req>
+<label>Session day · UTC<input type=date id=date required></label>
+<label>Budget · USD<input id=budget type=number min=0 max=10000000 step=.01 value=80 required></label>
+<label>Finish by<input id=by type=time value="14:00" required></label>
+<label>Transfer · min<input id=buffer type=number min=0 max=10080 value=30 required></label>
+<label>Certification<input id=qual maxlength=64 required value="Optical"></label>
+<label>Optimize for<select id=goal><option value=cost>Lowest cost</option><option value=finish>Earliest finish</option></select></label>
+<button id=confirm>Confirm &amp; review access →</button></form>
+<p>Changes require a new check. No bookings or payments.</p></article>
+<div><article id=timeline></article><article><h2>Verification</h2><div id=checks>Confirm requirements to check a snapshot.</div><p id=change></p><button id=export hidden>Download certificate ↓</button></article></div></div>
+<article id=providers><h2>Provider directory</h2><p id=scope></p><div id=sites></div><div id=edit></div></article>
+<article id=evidence><h2>Check a certificate</h2><p>Recompute constraints locally. Digests detect corruption. Provider claims are unauthenticated.</p><input type=file accept=".json" aria-label="Plan certificate"><p id=proof role=status></p></article>
+<article id=research><h2>Research / synthetic scenarios</h2><div id=metrics></div></article>
+<article id=developer><h2>Developer notes</h2><p>Fixed intervals in UTC. One scanner, one covering technician and one compatible workstation. Each search optimizes over retrieved offers only.</p><details><summary>Integration guide</summary><pre id=guide></pre></details></article>
+<dialog><h2>Allow one catalog read?</h2><p id=permission></p><form method=dialog><button value=no class=ghost>Deny</button><button value=yes>Allow once</button></form></dialog>

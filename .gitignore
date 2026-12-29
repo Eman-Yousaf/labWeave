@@ -1,0 +1,6 @@
+.env
+.codex-run/
+node_modules/
+dist/
+agent/dist/
+.cache/

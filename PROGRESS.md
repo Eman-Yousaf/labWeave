@@ -1,0 +1,3 @@
+# Execution record
+M0 • Empty workspace. Node 26.15, npm 11, Chrome 159. Git absent, .git read-only, npm and GitHub DNS EAI_AGAIN, TCP listen EPERM, Chrome crashpad setsockopt EPERM, Firefox snap runtime directory read-only. No upstream checkout or SHA. Used web reader to inspect current MVP 0.3, skill, conformance README and Devpost rules. Running directly in existing Codex sandbox. No nested network-enabled run.
+M1 • Reference adapter in development. Static build with browser-only catalog actions chosen to allow isolated editing without admin credentials. Offline fallback required for this environment.
