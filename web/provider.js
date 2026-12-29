@@ -1,6 +1,6 @@
 import {catalog,filterOffers,read,save,base,offer,names,roles} from './catalog.js'
 const i=SITE
-window.labweaveRead=()=>catalog()
+window.labweaveRead=args=>({ok:true,offers:filterOffers(catalog(),args?.filter)})
 if(location.pathname==='/read.html'){
  addEventListener('message',e=>{
   if(e.source!==parent||e.origin!==ORIGINS[0]||e.data?.action!=='catalog')return

@@ -35,3 +35,11 @@ VERIFIED requires independent assignment checks and fresh evidence. Only optimal
 labweave-plan/0.1 contains req, offers, selected full rows, checks, solver, schema, status, snapshotDigest and digest. Hash the offers array for snapshotDigest, then the whole object excluding digest for digest. Both use SHA-256 over UTF-8, lowercase hexadecimal. Recursively sort object keys by UTF-16 code units, preserve array order, use JSON.stringify scalar encoding and no whitespace. Only bounded integers occur. The verifier recomputes membership including origin, version and timestamps, all constraints, and both hashes. Freshness is separate, conservative across the entire snapshot.
 
 Run `node engine/cli.ts plan.json` offline. Exit codes are 0 for valid and fresh, 1 for invalid, 2 for valid but stale. File limit is 500000 bytes. A digest detects accidental changes. Anyone can recompute it. It establishes neither provenance authenticity, current availability, reservation, optimization nor provider honesty. Re-read approved sources before relying on a result.
+
+### Revalidation and search behavior
+
+The solver returns detached selected rows. To detect a changed version, compare these rows with a refreshed snapshot using `verify(req, refreshed, oldSelected)`. A failed membership check means at least one row differs or disappeared. A changed retrieval timestamp alone also changes membership. Compare business fields separately when explaining why a plan needs revalidation.
+
+Domains are sorted by price then identity. Each partial assignment filters downstream domains and bounds cost by adding the cheapest remaining prices. The maximum of assigned end times and earliest remaining domain ends bounds completion. An assignment prefix loses a tie only when both bounds equal the incumbent objectives and its first different identity sorts later. This lets identical slots from many providers be considered deterministically without enumerating every equivalent triple.
+
+Run `node tests/engine.test.ts` to exercise the maximum snapshot size, cancellation, interrupted search and conflict minimization, revalidation, malformed certificates and tie behavior.

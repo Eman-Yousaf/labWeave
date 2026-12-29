@@ -1,11 +1,12 @@
 import {stripTypeScriptTypes} from 'node:module'
-import {readFileSync,writeFileSync,mkdirSync,cpSync,rmSync} from 'node:fs'
-import {resolve} from 'node:path'
+import {readFileSync,writeFileSync,cpSync,rmSync} from 'node:fs'
+import {origins,upstream,requireUpstream,revision} from './upstream.mjs'
 import {spawnSync} from 'node:child_process'
 import {offerSchema,requirementsSchema,certificateSchema} from '../engine/index.ts'
-import '../agent/build.mjs'
-const read=p=>readFileSync(p,'utf8'), origins=process.env.ORIGINS?.split(',')||Array.from({length:5},(_,i)=>'http://localhost:'+(8100+i))
-if(origins.length!==5)throw Error('Specify exactly five origins')
+if(process.env.LABWEAVE_OFFLINE==='1')delete process.env.AGENTIC_WEB
+else if(upstream||process.env.AGENTIC_WEB||process.env.CI)process.env.AGENTIC_WEB=requireUpstream()
+await import('../agent/build.mjs')
+const read=p=>readFileSync(p,'utf8')
 const stats=JSON.parse(read('benchmarks/results.json'))
 const metrics={...stats.summary,worse:stats.rows.filter(r=>r.gap>0).length}
 const css=read('web/style.css')
@@ -15,7 +16,10 @@ for(const [i,origin] of origins.entries()){
  const dir='dist/'+(8100+i)
  cpSync('agent/dist/'+(8100+i),dir,{recursive:true})
  const put=(p,data)=>writeFileSync(dir+'/'+p,data)
- const globals='const SITE='+i+', ORIGINS='+JSON.stringify(origins)+', METRICS='+JSON.stringify(metrics)+', GUIDE='+JSON.stringify(read('SDK.md'))+';'
+ if(upstream){
+  put('NOTICE.txt','Agentic Web reference browser runtime · Cognizant AI Lab\nhttps://github.com/cognizant-ai-labs/agentic-web/tree/'+revision+'\nApache 2.0. See runtime/LICENSE.txt. LabWeave disables localhost BYOK cookie sharing in runtime/byok.js.\n')
+ }
+ const globals='const OFFICIAL='+Boolean(upstream)+', SITE='+i+', ORIGINS='+JSON.stringify(origins)+', METRICS='+JSON.stringify(metrics)+', GUIDE='+JSON.stringify(read('SDK.md'))+';'
  const entry=i?'provider.js':'main.js'
  const html='<!doctype html><html lang=en><head>'+head+'<style>'+css+'</style></head><body><header><b><i></i>LabWeave</b>'+(i?'Provider testbed':'<nav><a href="#providers">Providers</a><a href="#evidence">Evidence</a><a href="#research">Research</a><a href="#developer">SDK</a><a href="#assistant">Assistant</a></nav>')+'</header><main>'+(i?'':read('web/workspace.html'))+'</main><section id="assistant"></section>'
  const sources={}
@@ -23,10 +27,11 @@ for(const [i,origin] of origins.entries()){
  for(const name of ['catalog.js','plan.js',entry])sources[name]=globals+read('web/'+name).replace('../engine/index.ts','./index.js')
  for(const [name,js] of Object.entries(sources)){
   const check=spawnSync(process.execPath,['--input-type=module','--check'],{input:js})
-  if(check.status)throw Error(check.stderr.toString())
+  if(check.status!==0)throw Error(check.stderr.toString()||check.error?.message)
   put(name,js)
  }
  put('index.html',html+'<script type=module src="/'+entry+'"></script><script type=module src="/site.js"></script></body></html>')
+ if(!i&&upstream)put('discovery.js',read('web/discovery.js'))
  if(i)put('read.html',head+'<script type=module src="/provider.js"></script>')
  put('_headers','/*\n  Access-Control-Allow-Origin: *\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n')
  if(!i){

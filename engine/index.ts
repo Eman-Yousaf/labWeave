@@ -19,7 +19,7 @@ export type Result = {
 export function solve(req:Requirements,offers:Offer[],options:Options={}):Result {
   const out:Result={status:'UNKNOWN',selected:[],cost:0,finish:'',checks:[],
     conflicts:[],nodes:0,optimal:false,reason:''}
-  const max=Math.min(250000,options.maxNodes??100000)
+  const max=Math.min(250000,Math.floor(options.maxNodes??100000))
   const stop=performance.now()+Math.min(1000,options.maxMs??250)
   try {
     requirements(req)
@@ -64,14 +64,19 @@ export function solve(req:Requirements,offers:Offer[],options:Options={}):Result
       out.nodes++
       const lower=cost+domains.reduce((sum,g)=>sum+g[0].amountMinor,0)
       if(enabled.has('budget') && lower>req.budget) return
-      const a=req.objective==='cost'?lower:end
-      const b=req.objective==='cost'?end:lower
+      // The earliest end in each remaining domain gives a lower bound
+      // on completion even when the cheapest offers are different.
+      const earliest=domains.reduce((bound,g)=>Math.max(bound,
+        Date.parse(g.reduce((min,o)=>o.end<min?o.end:min,g[0].end))),end)
+      const a=req.objective==='cost'?lower:earliest
+      const b=req.objective==='cost'?earliest:lower
       if(a>score || (a===score && b>secondary)) return
+      if(a===score && b===secondary) {
+        const i=chosen.findIndex((o,i)=>o!==best[i])
+        // A strictly worse prefix cannot win a deterministic tie.
+        if(i>=0 && identity(chosen[i])>identity(best[i])) return
+      }
       if(!domains.length) {
-        if(a===score && b===secondary) {
-          const i=chosen.findIndex((o,i)=>o!==best[i])
-          if(i<0 || identity(chosen[i])>identity(best[i])) return
-        }
         best=chosen.slice()
         score=a
         secondary=b
@@ -96,7 +101,7 @@ export function solve(req:Requirements,offers:Offer[],options:Options={}):Result
   if(selected.length) {
     const {ok,fresh,cost,finish,checks}=verify(req,offers,selected)
     if(!ok || !fresh) return {...out,reason:'Independent verification or freshness failed'}
-    return {...out,status:'VERIFIED',cost,finish,checks,selected,optimal:!limited,
+    return {...out,status:'VERIFIED',cost,finish,checks,selected:selected.map(o=>({...o})),optimal:!limited,
       reason:limited?'Verified incumbent only':'Optimal within supplied snapshot'}
   }
   if(limited) return {...out,reason:'Search cancelled or limited'}

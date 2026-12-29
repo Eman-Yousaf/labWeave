@@ -58,8 +58,38 @@ test('offline bundle against minimal DOM doubles, including refusal and targeted
  assert.match(await request(false),/denied/)
  memory.clear()
  assert.match(await request(true),/^VERIFIED/)
- get('#budget').value='75';get('#req').oninput()
+ const api=globalThis as any
+ const before=api.labweaveRead()
+ const draft={...before.requirements,budget:7500}
+ assert.equal(api.labweavePropose(draft).status,'pending user review')
+ assert.deepEqual(api.labweaveRead().requirements,before.requirements)
+ assert.equal(get('#budget').value,'80')
+ get('#budget').focus=()=>{}
+ get('#apply').onclick()
+ assert.equal(api.labweaveRead().requirements,null)
+ assert.equal(get('#export').hidden,true)
+ assert.equal(get('#budget').value,75)
  assert.match(await request(true),/^INFEASIBLE/)
  assert.match(await request(true,true),/repaired/)
  assert.equal(get('#export').hidden,false)
+})
+test('built provider read endpoints enforce exact parent and filter on the provider',async()=>{
+ const origins=process.env.ORIGINS?.split(',')||Array.from({length:5},(_,i)=>origin(i))
+ for(let i=1;i<5;i++){
+  let receive:any
+  const sent:any[]=[]
+  const parent={postMessage:(data:any,target:string)=>sent.push({data,target})}
+  Object.assign(globalThis,{parent,location:{pathname:'/read.html',origin:origins[i]},addEventListener:(type:string,fn:any)=>{if(type==='message')receive=fn}})
+  await import('../dist/'+(8100+i)+'/provider.js')
+  const message={source:parent,origin:origins[0],data:{action:'catalog'}}
+  receive({...message,source:{}})
+  receive({...message,origin:'https://unlisted.invalid'})
+  assert.equal(sent.length,0)
+  receive(message)
+  assert.equal(sent[0].target,origins[0])
+  const rows=accept(i,origins[i],sent[0].data.offers)
+  assert.equal(rows[0].providerOrigin,origins[i])
+  receive({...message,data:{action:'catalog',query:{max:1,after:stamp(day,'00:00'),by:req.deadline,format:'OBJ'}}})
+  assert.deepEqual(sent[1].data.offers,[])
+ }
 })

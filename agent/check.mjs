@@ -15,7 +15,12 @@ for(let i=8100;i<=8104;i++){
   const {registerActions}=await import(folder+'site-actions.js')
   registerActions({register:a=>actions.push(a)})
   assert.deepEqual(actions.map(a=>a.name),m.actions.agentTools)
-  for(const action of actions) assert.ok(front.tools.includes('website_'+action.name))
+  for(const action of actions) assert.ok(tools.some(t=>t.tools?.includes('website_'+action.name)))
+  if(i===8100){
+    assert.ok(front.tools.includes('requirements_editor'))
+    assert.ok(!front.tools.includes('website_propose_requirements'))
+    assert.deepEqual(tools.find(t=>t.name==='requirements_editor').tools,['website_read_snapshot','website_propose_requirements'])
+  }
   globalThis.window={labweaveRead:()=>({version:i})}
   assert.deepEqual(actions[0].execute(),{version:i})
 }

@@ -1,9 +1,10 @@
 <div class="heading"><div><small>PROJECT 01 &nbsp; / &nbsp; RESOURCE PLANNING</small><h1>Scan to mesh</h1></div><span id="badge" role=status>Awaiting confirmation</span></div>
+<article hidden id="proposal" aria-live="polite"><small>PROPOSED BY THE ASSISTANT</small><h2>Review this draft</h2><p id=proposed></p><button id=apply>Use these fields</button> <button class=ghost id=dismiss>Dismiss</button><p>Applying clears your current snapshot. You still confirm before contacting providers.</p></article>
 <div class="grid"><article class="controls"><h2>Requirements</h2><p>Scan → process, with supervision throughout the scan.</p>
-<details><summary>Draft from a request</summary><p>Local template · use this exact pattern in UTC. Other requests require manual entry.</p>
+<details><summary>Draft from a template</summary><p>Local template · use this exact pattern in UTC. Other requests require manual entry.</p>
 <textarea aria-label="Planning request">Scan with Optical technician and process by 2 PM for $80 with 30 minutes transfer</textarea><button id=draft class=ghost>Fill draft</button><p id=feedback role=status></p></details>
 <form id=req>
-<label>Session day · UTC<input type=date id=date required></label>
+<label>Deadline date · UTC<input type=date id=date required></label>
 <label>Budget · USD<input id=budget type=number min=0 max=10000000 step=.01 value=80 required></label>
 <label>Finish by<input id=by type=time value="14:00" required></label>
 <label>Transfer · min<input id=buffer type=number min=0 max=10080 value=30 required></label>

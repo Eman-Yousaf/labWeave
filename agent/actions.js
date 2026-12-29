@@ -3,8 +3,8 @@ export function registerActions(actions) {
     name: 'read_snapshot',
     description: 'Read current testbed facts. Refresh before answering any question about resources, prices or plans.',
     effect: 'read',
-    inputSchema: {type: 'object', properties: {}, additionalProperties: false},
-    execute: () => window.labweaveRead()
+    inputSchema: {type: 'object', properties: READ_PROPERTIES, additionalProperties: false},
+    execute: args => window.labweaveRead(args)
   })
   if (!COORDINATOR) return
   actions.register({

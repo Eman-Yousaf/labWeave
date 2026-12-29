@@ -1,4 +1,4 @@
-import { catalog } from '/catalog.js'
+import { filterOffers, catalog } from '/catalog.js'
 export function registerActions(actions) {
   actions.register({
     name: 'read_snapshot',
@@ -6,7 +6,7 @@ export function registerActions(actions) {
     effect: 'read',
     availability: 'bridge',
     callerOrigins: [WORKSPACE],
-    inputSchema: {type: 'object', properties: {}, additionalProperties: false},
-    execute: () => ({ok:true, offers:catalog()})
+    inputSchema: {type: 'object', properties: READ_PROPERTIES, additionalProperties: false},
+    execute: args => ({ok:true, offers:filterOffers(catalog(),args?.filter)})
   })
 }

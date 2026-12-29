@@ -1,0 +1,30 @@
+#agent-app {
+  --ns-bg:#0f161c; --ns-fg:#eef4f7; --ns-panelbg:#171e25; --ns-msgbg:#223039;
+  --ns-primary:#17664f; --ns-accent:#116155; --ns-border:#3d4b56; --ns-muted:#bdcad4;
+}
+#assistant h2 { color:#eef4f7 }
+#assistant-status { font-size:14px; color:var(--mint) }
+.assistant-panels { display:grid; grid-template-columns:minmax(0,1fr) minmax(235px,28%); gap:1rem; margin:1rem 0 }
+#agent-app.ns-composed-app [data-ns-slot="chat"] { height:clamp(480px,60vh,680px) }
+#agent-app .ns-chat { background:var(--ns-bg) }
+#agent-app .ns-tbox { background:var(--ns-panelbg) }
+#agent-app .ns-tbox.active { background:var(--ns-primary) }
+#agent-app .ns-header { flex-wrap:wrap }
+#agent-app form { margin:0; grid-template-columns:unset }
+#agent-app :is(button, input, select, textarea) { margin:0 }
+#agent-app input:is([type="radio"],[type="checkbox"]) { width:auto }
+#agent-app a { color:var(--mint) }
+#agent-app .ns-msg { overflow-wrap:break-word }
+#agent-app .ns-msg a { overflow-wrap:anywhere }
+#agent-app .ns-msgs:has(.ns-consent-actions) > .ns-turn-status { display:none }
+#agent-app .ns-consent { background:#fff5d5; color:#392d19; --ns-muted:#68502c }
+#agent-app .ns-consent-actions { flex-wrap:wrap }
+#agent-app .ns-consent-actions button { white-space:nowrap }
+#agent-app .ns-consent-actions button.ghost { background:transparent; color:#803a15 }
+#agent-app .ns-hint.warn { color:#ffc27c }
+#agent-app .ns-settings-body :is(input,select) { font-size:15px }
+#agent-app :focus-visible { outline:3px solid #54abd6; outline-offset:2px }
+@media(max-width:760px) {
+  .assistant-panels { grid-template-columns:minmax(0,1fr) }
+  #agent-app [data-ns-slot="agents"] { max-height:240px; overflow:auto }
+}

@@ -4,14 +4,14 @@ import {day,stamp,names,roles,catalog,filterOffers,read,save,base} from './catal
 const $=s=>document.querySelector(s), money=n=>'$'+(n/100).toFixed(2), time=s=>s.slice(11,16)
 const offline=location.protocol==='file:', origins=offline?names.map((_,i)=>'https://sample'+i+'.invalid'):ORIGINS
 const dialog=$('dialog'),form=$('#req'),panel=$('#timeline'),badge=$('#badge')
-let req,offers=[],plan,query,used=false,busy=false
+let wasVerified=false,req,offers=[],plan,query,used=false,busy=false
 $('#date').value=day
 $('#guide').textContent=GUIDE
 $('#scope').textContent=offline?'Offline samples · Edits affect this file in this browser only.':'Separate test origins · Edit in this page to keep the same storage partition. Revalidate after any change.'
 function reset(msg='Requirements changed'){
- plan=query=req=null;offers=[];used=false
+ wasVerified=false;plan=query=req=null;offers=[];used=false
  badge.textContent=msg;badge.className=''
- $('#export').hidden=true;$('#change').textContent=''
+ $('#proposal').hidden=true;$('#export').hidden=true;$('#change').textContent=''
  $('#checks').textContent='No active verification'
  $('#confirm').textContent='Confirm & review access →'
  draw()
@@ -23,21 +23,47 @@ function values(){
 function propose(r){
  try{
   requirements(r)
-  if(busy||!r.deadline.endsWith(':00.000Z'))throw Error('Use whole minutes when idle')
+  if(busy||dialog.open||!r.deadline.endsWith(':00.000Z'))throw Error('Use whole minutes when idle')
   $('#date').value=r.deadline.slice(0,10);$('#by').value=time(r.deadline);$('#budget').value=r.budget/100
   $('#buffer').value=r.buffer;$('#qual').value=r.qualification;$('#goal').value=r.objective
   reset('Draft · review required');return {ok:true}
  }catch(e){return {ok:false,reason:e.message}}
 }
-window.labweavePropose=propose
-window.labweaveRead=()=>({peers:origins.slice(1),requirements:req,offers,status:plan?.status||badge.textContent,conflicts:plan?.conflicts})
+window.labweavePropose=value=>{
+ try{
+  const r=structuredClone(value)
+  requirements(r)
+  if(busy||dialog.open||!r.deadline.endsWith(':00.000Z'))throw Error('Use whole minutes when idle')
+  const review=$('#proposal')
+  $('#proposed').textContent=[money(r.budget),r.deadline.slice(0,16).replace('T',' ')+' UTC',r.buffer+' min transfer',r.qualification,r.objective==='cost'?'Lowest cost':'Earliest finish'].join(' · ')
+  review.hidden=false
+  $('#apply').onclick=()=>{
+   const result=propose(r)
+   if(result.ok){review.hidden=true;$('#budget').focus()}
+  }
+  $('#dismiss').onclick=()=>{review.hidden=true}
+  return {ok:true,status:'pending user review',proposal:r}
+ }catch(e){return {ok:false,reason:e.message}}
+}
+window.labweaveRead=()=>{
+ let draft=null
+ try{const value=values();requirements(value);draft=value}catch{}
+ return structuredClone({ok:true,draft,peers:origins.slice(1),requirements:req??null,
+  offers,status:plan?.status||badge.textContent,conflicts:plan?.conflicts??[],filter:query??null,
+  selection:plan?.selected??[],checks:plan?.checks??[]})
+}
 $('#draft').onclick=()=>{
  const m=/^Scan with ([\w.-]+) technician and process by (1[0-2]|[1-9]) (AM|PM) for \$(\d+(?:\.\d{1,2})?) with (\d+) minutes transfer$/i.exec($('textarea').value.trim())
  const r=m&&propose({budget:Math.round(m[4]*100),buffer:+m[5],qualification:m[1],objective:$('#goal').value,deadline:stamp($('#date').value||day,String(+m[2]%12+(m[3].toUpperCase()==='PM'?12:0)).padStart(2,'0')+':00')})
  $('#feedback').textContent=r?.ok?'Review the draft below.':r?.reason||'Unsupported request. Enter requirements manually.'
 }
-function fetchRows(i,q){
+async function fetchRows(i,q,signal){
  if(offline)return filterOffers(catalog(i,origins[i]),q)
+ if(OFFICIAL){
+  const {readPeer}=await import('./discovery.js')
+  try{return await readPeer(origins[i],q,signal)}
+  catch{throw Error(names[i]+' unavailable. Check the provider network, frame permissions and storage.')}
+ }
  return new Promise((resolve,reject)=>{
   const f=document.createElement('iframe');f.hidden=true
   function end(rows){clearTimeout(timer);removeEventListener('message',receive);f.remove();rows?resolve(rows):reject(Error(names[i]+' unavailable or storage denied'))}
@@ -48,35 +74,53 @@ function fetchRows(i,q){
   f.src=origins[i]+'/read.html';document.body.append(f)
  })
 }
-function describe(q){return q.format+' workstation ≤ '+money(q.max)+' · start ≥ '+time(q.after)+' UTC · finish by '+time(q.by)}
+function describe(q){return q.format+' workstation ≤ '+money(q.max)+' · start ≥ '+q.after.slice(0,16).replace('T',' ')+' UTC · finish by '+q.by.slice(0,16).replace('T',' ')+' UTC'}
 async function run(repair=false){
- if(busy)return
+ if(busy||dialog.open)return
  try{
   const r=values();requirements(r)
+  $('#proposal').hidden=true
   const q=repair?query:null, ids=repair?[4]:used?[1,2,3,4]:[1,2,3]
-  $('#permission').textContent=(offline?'Read offline samples from ':'Read availability, prices and compatibility from ')+ids.map(i=>origins[i]).join(', ')+(q?'. Send filter: '+describe(q):'. No requirements sent.')
+  $('#permission').textContent=(offline?'Read offline samples from ':'Read network metadata, availability, prices and compatibility from ')+ids.map(i=>origins[i]).join(', ')+(q?'. Send filter: '+describe(q):'. No requirements sent.')
   dialog.returnValue='no';dialog.showModal()
   await new Promise(done=>dialog.onclose=done)
   if(dialog.returnValue!=='yes')return reset('UNKNOWN · permission denied')
-  busy=true;form.inert=true;panel.inert=true
+  busy=true;form.inert=true;panel.inert=true;$('#providers').inert=true
   badge.textContent='Reading offers…';badge.className='';$('#export').hidden=true
-  const fresh=(await Promise.all(ids.map(async i=>accept(i,origins[i],await fetchRows(i,q))))).flat()
+  const controller=new AbortController()
+  const timeout=setTimeout(()=>controller.abort(),10000)
+  let fresh
+  try{
+   fresh=(await Promise.all(ids.map(async i=>{
+    const rows=accept(i,origins[i],await fetchRows(i,q,controller.signal))
+    if(q&&filterOffers(rows,q).length!==rows.length)throw Error('Provider returned offers outside the requested filter')
+    return rows
+   }))).flat()
+  }finally{clearTimeout(timeout);controller.abort()}
   const changes=repair?['Targeted read · '+fresh.length+' matching offers']:offers.flatMap(o=>{
    const n=fresh.find(x=>x.providerOrigin===o.providerOrigin&&x.offerId===o.offerId)
    return !n?[o.offerId+' withdrawn']:n.version!==o.version||n.start!==o.start||n.end!==o.end||n.amountMinor!==o.amountMinor||n.format!==o.format||n.qualification!==o.qualification?[o.offerId+' v'+o.version+' → v'+n.version+' · '+money(o.amountMinor)+' → '+money(n.amountMinor)+' · '+time(o.start)+' → '+time(n.start)]:[]
   })
-  const previous=plan?.status
+  const previous=wasVerified?'VERIFIED':plan?.status
   req=r;offers=repair?[...offers,...fresh]:fresh;used||=repair
-  const result=diagnose(req,offers);plan=result.plan;query=used?null:result.query
+  const result=diagnose(req,offers);plan=result.plan;wasVerified=plan.status==='VERIFIED';query=used?null:result.query
   $('#change').textContent=(changes.length&&previous==='VERIFIED'?'Previous snapshot invalidated. ':'')+changes.join(' / ')
   badge.textContent=plan.status+(plan.status==='VERIFIED'?' · '+(repair?'repaired':previous?'rechecked':'snapshot'):' · known offers')
   badge.className=plan.status==='VERIFIED'?'ok':'warn'
-  $('#checks').textContent=plan.checks.length?plan.checks.map(x=>'✓ '+x.id).join('    '):plan.conflicts.join(' + ')||plan.reason
+  $('#checks').textContent=''
+  if(plan.checks.length){
+   const labels={membership:'Snapshot membership',capabilities:'Required roles',budget:'Total cost',deadline:'Deadline',coverage:'Full supervision',transfer:'Transfer time',qualification:'Qualification',format:'File format'}
+   for(const check of plan.checks){
+    const line=document.createElement('span')
+    line.textContent=(check.ok?'✓ ':'× ')+(labels[check.id]||check.id)
+    $('#checks').append(line)
+   }
+  }else $('#checks').textContent=plan.conflicts.join(' + ')||plan.reason
   $('#confirm').textContent='Revalidate offers ↻'
   $('#export').hidden=plan.status!=='VERIFIED'
   draw()
  }catch(e){reset('UNKNOWN · '+e.message)}
- finally{busy=false;form.inert=false;panel.inert=false}
+ finally{busy=false;form.inert=false;panel.inert=false;$('#providers').inert=false}
 }
 form.onsubmit=e=>{e.preventDefault();run()}
 function draw(){
@@ -100,12 +144,21 @@ function draw(){
   if(plan.finish)add('strong',money(plan.cost)+' / '+money(req.budget)+'    ·    Finish '+time(plan.finish)+' UTC')
   add('p',plan.reason)
  }
+ if(plan?.conflicts.includes('budget')){
+  const floor=['scan','tech','compute'].reduce((total,role)=>total+Math.min(...offers.filter(o=>o.capability===role).map(o=>o.amountMinor)),0)
+  if(floor>req.budget)add('p','Cheapest individual slots total '+money(floor)+' · '+money(floor-req.budget)+' over budget.','warn')
+ }
+ if(plan?.conflicts.includes('transfer')&&offers.length===3){
+  const gap=(Date.parse(offers[2].start)-Date.parse(offers[0].end))/60000
+  add('p','Transfer gap '+gap+' min · required '+req.buffer+' min.','warn')
+ }
  if(query){add('p','Keep scan and technician. Ask Flux for a '+describe(query),'warn');add('button','Review targeted request →').onclick=()=>run(true)}
  else if(used&&plan.status==='INFEASIBLE')add('p','Alternative search exhausted. Review provider slots or requirements.')
 }
 draw()
 function stale(){
  if(!plan)return
+ $('#change').textContent='The snapshot may have changed or expired. Read the catalogs again.'
  plan=null;query=null;badge.textContent='Stale · revalidate';badge.className='warn'
  $('#export').hidden=true;$('#checks').textContent='Revalidation required'
  panel.querySelector('button')?.remove()
@@ -133,7 +186,9 @@ addEventListener('message',e=>{
 })
 $('#export').onclick=async()=>{
  try{
-  const data=await certificate(req,offers,plan.selected)
+  const active=plan
+  const data=await certificate(req,offers,active.selected)
+  if(plan!==active||busy)return
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='labweave.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
  }catch(e){$('#change').textContent=e.message}
 }

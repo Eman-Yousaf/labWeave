@@ -1,1 +1,21 @@
-{"name":"labweave","version":"0.1.0","private":true,"type":"module","engines":{"node":">=26"},"scripts":{"build":"node scripts/build.mjs","start":"npm run build && node scripts/serve.mjs","test":"npm run build && node agent/check.mjs && node --test --test-reporter=spec tests/*.test.ts","benchmark":"node benchmarks/run.ts","browser":"node scripts/browser.mjs"}}
+{
+  "name": "labweave",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "npm run build && node scripts/serve.mjs",
+    "test": "npm run build && node agent/check.mjs && node --test --test-isolation=none tests/*.test.ts",
+    "benchmark": "node benchmarks/run.ts",
+    "browser": "node scripts/browser.mjs",
+    "conformance": "node scripts/conformance.mjs",
+    "review:files": "node scripts/static-review.mjs",
+    "integration": "bash scripts/integration.sh",
+    "offline": "LABWEAVE_OFFLINE=1 node scripts/build.mjs",
+    "package:sites": "node scripts/deployment.mjs"
+  }
+}
