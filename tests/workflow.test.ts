@@ -93,3 +93,16 @@ test('built provider read endpoints enforce exact parent and filter on the provi
   assert.deepEqual(sent[1].data.offers,[])
  }
 })
+test('conflict measurements and provider change details reflect the supplied slots',async()=>{
+ const {changesSince,conflictDetails}=await import('../web/plan.js')
+ memory.clear()
+ const rows=[1,2,3].flatMap(i=>catalog(i,origin(i)))
+ for(const [field,value,check] of [['budget',7900,'$1.00 over'],['qualification','Special','Special'],['buffer',45,'30 min'],['deadline',stamp(day,'12:00'),'30 min late']] as const){
+  const constraints={...req,[field]:value}
+  const {plan}=diagnose(constraints,rows)
+  const details=conflictDetails(constraints,rows,plan)
+  assert.ok(details.some((d:any)=>d.text.includes(check)))
+ }
+ const changed=rows.map(o=>({...o,version:2,end:stamp(day,'13:00')}))
+ assert.match(changesSince(rows,changed)[0],/end .*13:00/)
+})

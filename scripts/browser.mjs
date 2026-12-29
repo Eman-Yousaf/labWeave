@@ -148,6 +148,14 @@ try{
  await submit('INFEASIBLE')
  await submit('INFEASIBLE',true,'#timeline button')
  assert.ok(await evaluate("document.querySelector('#export').hidden"))
+ await evaluate(`{
+  const budget=document.querySelector('#budget'),by=document.querySelector('#by')
+  budget.value='80'
+  by.value='12:00'
+  by.dispatchEvent(new Event('input',{bubbles:true}))
+ }`)
+ await submit('INFEASIBLE')
+ assert.ok(await evaluate("window.labweaveRead().conflicts.includes('deadline')"))
  await cmd('Network.setBlockedURLs',{urls:[origins[2]+'/agent-manifest.json']})
  await submit('UNKNOWN')
  await cmd('Network.setBlockedURLs',{urls:[]})

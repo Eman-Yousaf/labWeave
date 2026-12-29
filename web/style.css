@@ -11,3 +11,10 @@ input,textarea,select,button{padding:12px;border:1px solid #3a4751;border-radius
 #checks span{padding:5px 0;border-bottom:1px solid var(--line)}
 #assistant a[href="#proposal"]{color:var(--mint)}
 #proposal{border-color:var(--mint)}
+.axis{display:flex;justify-content:space-between;gap:8px;padding:6px 0;font:12px/1.6 ui-monospace,monospace;color:var(--soft)}
+.slot{background:repeating-linear-gradient(90deg,#93a9bc14 0 1px,transparent 1px 25%)}
+.slot summary div{min-width:2px}
+.expiry{font-size:13px}
+#timeline.stale{opacity:.7}
+#badge{max-width:100%;overflow-wrap:anywhere}
+@media(max-width:520px){.slot summary{font-size:13px}.axis{font-size:11px}}

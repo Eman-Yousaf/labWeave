@@ -14,3 +14,9 @@ LabWeave helps researchers find compatible scanning, supervision and processing 
 
 ## Judge review
 Implementation remains blocked at stage one until public conformance and actual browser agents are proven. Design needs visual inspection in real browsers. Impact evidence is synthetic and limited to one workflow. For differentiation, emphasize conflict-derived filters and replayable repair. [Open Invoice Rulebook](https://devpost.com/software/open-invoice-rulebook-cross-border-ai-agents) also describes deterministic verification across sites. Avoid broad novelty claims. [Agentic Web Doctor](https://devpost.com/software/agentic-web-doctor) is another public comparison lead. These are public descriptions, with no independent testing or ranking.
+
+## Build evidence
+
+- [x] Pinned upstream b747a436d67a61ba09849e582977e732480575fd and verified official network generation for all sites.
+- [x] Exercised the upstream file rules against local responses and five reserved HTTPS .test configurations. Browser checks remain outstanding.
+- [x] Reproduced the deterministic 256-seed benchmark and documented both the read reduction and objective regression.

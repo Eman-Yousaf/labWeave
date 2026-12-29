@@ -1,5 +1,5 @@
 import {requirements,certificate,checkCertificate} from '../engine/index.ts'
-import {accept,diagnose} from './plan.js'
+import {accept,diagnose,conflictDetails,changesSince} from './plan.js'
 import {day,stamp,names,roles,catalog,filterOffers,read,save,base} from './catalog.js'
 const $=s=>document.querySelector(s), money=n=>'$'+(n/100).toFixed(2), time=s=>s.slice(11,16)
 const offline=location.protocol==='file:', origins=offline?names.map((_,i)=>'https://sample'+i+'.invalid'):ORIGINS
@@ -49,7 +49,7 @@ window.labweaveRead=()=>{
  let draft=null
  try{const value=values();requirements(value);draft=value}catch{}
  return structuredClone({ok:true,draft,peers:origins.slice(1),requirements:req??null,
-  offers,status:plan?.status||badge.textContent,conflicts:plan?.conflicts??[],filter:query??null,
+  offers,status:plan?.status||badge.textContent,conflicts:plan?.conflicts??[],details:plan?conflictDetails(req,offers,plan):[],filter:query??null,
   selection:plan?.selected??[],checks:plan?.checks??[]})
 }
 $('#draft').onclick=()=>{
@@ -85,6 +85,7 @@ async function run(repair=false){
   dialog.returnValue='no';dialog.showModal()
   await new Promise(done=>dialog.onclose=done)
   if(dialog.returnValue!=='yes')return reset('UNKNOWN · permission denied')
+  if(repair&&(!q||q!==query))return reset('Stale · revalidate before repair')
   busy=true;form.inert=true;panel.inert=true;$('#providers').inert=true
   badge.textContent='Reading offers…';badge.className='';$('#export').hidden=true
   const controller=new AbortController()
@@ -97,10 +98,7 @@ async function run(repair=false){
     return rows
    }))).flat()
   }finally{clearTimeout(timeout);controller.abort()}
-  const changes=repair?['Targeted read · '+fresh.length+' matching offers']:offers.flatMap(o=>{
-   const n=fresh.find(x=>x.providerOrigin===o.providerOrigin&&x.offerId===o.offerId)
-   return !n?[o.offerId+' withdrawn']:n.version!==o.version||n.start!==o.start||n.end!==o.end||n.amountMinor!==o.amountMinor||n.format!==o.format||n.qualification!==o.qualification?[o.offerId+' v'+o.version+' → v'+n.version+' · '+money(o.amountMinor)+' → '+money(n.amountMinor)+' · '+time(o.start)+' → '+time(n.start)]:[]
-  })
+  const changes=repair?['Targeted read · '+fresh.length+' matching offers']:changesSince(offers,fresh)
   const previous=wasVerified?'VERIFIED':plan?.status
   req=r;offers=repair?[...offers,...fresh]:fresh;used||=repair
   const result=diagnose(req,offers);plan=result.plan;wasVerified=plan.status==='VERIFIED';query=used?null:result.query
@@ -124,6 +122,7 @@ async function run(repair=false){
 }
 form.onsubmit=e=>{e.preventDefault();run()}
 function draw(){
+ panel.classList?.remove('stale')
  const rows=plan?.selected.length?plan.selected:offers
  panel.innerHTML='<small>01 &nbsp; / &nbsp; DEPENDENCIES &nbsp; · &nbsp; UTC</small><h2>Session timeline</h2>'
  function add(tag,str,cls=''){const el=document.createElement(tag);el.className=cls;el.textContent=str;panel.append(el);return el}
@@ -132,26 +131,33 @@ function draw(){
   add('p',plan?.reason||'Waiting for approved provider data.')
  }else{
   const start=Math.min(...rows.map(o=>Date.parse(o.start))),span=Math.max(...rows.map(o=>Date.parse(o.end)))-start
-  add('p',rows[0].start.slice(0,10)+' · Select a session for source details')
+  const sameDay=rows.every(o=>o.start.slice(0,10)===req.deadline.slice(0,10)&&o.end.slice(0,10)===req.deadline.slice(0,10))
+  const clock=value=>sameDay?time(value):value.slice(0,16).replace('T',' ')
+  add('p',(sameDay?req.deadline.slice(0,10)+' · ':'')+'Select a session for source details')
+  const axis=add('div','','axis')
+  for(const fraction of [0,.5,1]){
+   const label=document.createElement('span')
+   label.textContent=clock(new Date(start+span*fraction).toISOString())
+   axis.append(label)
+  }
   for(const o of rows){
    const d=add('details','','slot'),s=document.createElement('summary')
-   s.textContent=o.offerId+'   /   '+time(o.start)+' – '+time(o.end)+'   ·   '+money(o.amountMinor)
+   s.textContent=o.offerId+'   /   '+clock(o.start)+' – '+clock(o.end)+'   ·   '+money(o.amountMinor)
    const bar=document.createElement('div');bar.className=o.capability
    bar.style.marginLeft=(Date.parse(o.start)-start)*100/span+'%';bar.style.width=(Date.parse(o.end)-Date.parse(o.start))*100/span+'%'
    s.append(bar);d.append(s)
    const info=document.createElement('p');info.textContent=o.providerOrigin+' · v'+o.version+' · '+(o.format||o.qualification)+' · '+o.start+' – '+o.end+' · fetched '+o.retrievedAt+' · expires '+o.expiresAt;d.append(info)
   }
-  if(plan.finish)add('strong',money(plan.cost)+' / '+money(req.budget)+'    ·    Finish '+time(plan.finish)+' UTC')
-  add('p',plan.reason)
+  if(plan.finish){
+   add('strong',money(plan.cost)+' / '+money(req.budget)+'    ·    Finish '+clock(plan.finish)+' UTC')
+   const [scan,tech,compute]=plan.selected
+   const gap=(Date.parse(compute.start)-Date.parse(scan.end))/60000
+   add('p',tech.qualification+' supervision covers the scan. '+scan.format+' is accepted after a '+gap+' min gap ('+req.buffer+' min required).')
+  }
+  add('p',plan.reason+' · '+plan.nodes+' nodes checked')
+  add('p','Earliest evidence expiry · '+offers.map(o=>o.expiresAt).sort()[0].slice(0,16).replace('T',' ')+' UTC','expiry')
  }
- if(plan?.conflicts.includes('budget')){
-  const floor=['scan','tech','compute'].reduce((total,role)=>total+Math.min(...offers.filter(o=>o.capability===role).map(o=>o.amountMinor)),0)
-  if(floor>req.budget)add('p','Cheapest individual slots total '+money(floor)+' · '+money(floor-req.budget)+' over budget.','warn')
- }
- if(plan?.conflicts.includes('transfer')&&offers.length===3){
-  const gap=(Date.parse(offers[2].start)-Date.parse(offers[0].end))/60000
-  add('p','Transfer gap '+gap+' min · required '+req.buffer+' min.','warn')
- }
+ if(plan)for(const item of conflictDetails(req,offers,plan))add('p',item.text,'warn')
  if(query){add('p','Keep scan and technician. Ask Flux for a '+describe(query),'warn');add('button','Review targeted request →').onclick=()=>run(true)}
  else if(used&&plan.status==='INFEASIBLE')add('p','Alternative search exhausted. Review provider slots or requirements.')
 }
@@ -161,6 +167,7 @@ function stale(){
  $('#change').textContent='The snapshot may have changed or expired. Read the catalogs again.'
  plan=null;query=null;badge.textContent='Stale · revalidate';badge.className='warn'
  $('#export').hidden=true;$('#checks').textContent='Revalidation required'
+ $('#timeline').classList?.add('stale')
  panel.querySelector('button')?.remove()
 }
 setInterval(()=>{if(!busy&&offers.some(o=>Date.parse(o.expiresAt)<=Date.now()))stale()},1000)
@@ -172,7 +179,8 @@ for(let i=1;i<origins.length;i++){
   const box=$('#edit');box.replaceChildren()
   if(offline){
    box.innerHTML='<label>Sample price · USD<input type=number min=0 max=100000 step=.01 required></label><button>Save price</button> <button class=ghost>Restore</button>'
-   const price=box.querySelector('input');price.value=read(i).price
+   const price=box.querySelector('input')
+   try{price.value=read(i).price}catch{box.textContent='Local storage is unavailable for this file. Run the sites in a browser with storage enabled.';return}
    box.querySelector('button').onclick=()=>{if(price.reportValidity()){save(i,{...read(i),price:+price.value});stale();box.replaceChildren()}}
    box.querySelector('.ghost').onclick=()=>{save(i,base(i));stale();box.replaceChildren()}
   }else{

@@ -138,3 +138,57 @@ test('reference engine with scripted model • '+decision+' '+name,{skip},async 
     await assert.rejects(readPeer('https://unlisted.invalid',null,signal),/outside peer policy/)
   }
 })
+
+test('reference engine delegates a requested proposal to the editor without peer contact',{skip},async t=>{
+  const {Engine}=await import(pathToFileURL(runtime+'/engine.js').href)
+  const caller=process.env.ORIGINS?.split(',')[0]||'http://localhost:8100'
+  const globals:any=globalThis
+  const draft={budget:8000,buffer:30,qualification:'Optical',objective:'cost',deadline:'2099-01-01T14:00:00.000Z'}
+  const desired={...draft,budget:7500}
+  const pending:any[]=[]
+  const hook=registerHooks({resolve(spec,context,next){
+    if(spec===caller+'/site-actions.js')return {shortCircuit:true,url:pathToFileURL(root+'site-actions.js').href}
+    return next(spec,context)
+  }})
+  const saved=new Map(['location','fetch','window'].map(key=>[key,Object.getOwnPropertyDescriptor(globals,key)]))
+  t.after(()=>{
+    hook.deregister()
+    for(const [key,descriptor] of saved){
+      if(descriptor)Object.defineProperty(globals,key,descriptor)
+      else delete globals[key]
+    }
+  })
+  const question='Draft with a $75 budget, keeping all other fields.'
+  globals.window={
+    labweaveRead:()=>({ok:true,draft}),
+    labweavePropose:(proposal:any)=>{pending.push(proposal);return {ok:true,status:'pending user review'}}
+  }
+  globals.location=new URL(caller)
+  const calls:string[]=[]
+  globals.fetch=async(input:string,init:any={})=>{
+    const url=new URL(input)
+    if(url.origin===caller){
+      assert.match(url.pathname,/^\/[a-z_.-]+\.json$/)
+      return new Response(readFileSync(root+url.pathname.slice(1)),{headers:{'Content-Type':'application/json'}})
+    }
+    assert.equal(url.href,'https://api.otari.ai/api/v1/chat/completions')
+    const {tools,messages}=JSON.parse(init.body)
+    const names=tools.map((tool:any)=>tool.function.name)
+    const editor=names.includes('website_propose_requirements')
+    const outputs=messages.filter((m:any)=>m.role==='tool')
+    const next=outputs.length===0?'website_read_snapshot':outputs.length===1?
+      (editor?'website_propose_requirements':'requirements_editor'):null
+    const args=next==='requirements_editor'?{request:question}:next==='website_propose_requirements'?desired:{}
+    if(next){assert.ok(names.includes(next));calls.push(next)}
+    if(editor)assert.ok(!names.some((name:string)=>name.endsWith('_network')))
+    const delta=next?{tool_calls:[{index:0,id:'local'+calls.length,function:{name:next,arguments:JSON.stringify(args)}}]}:{content:'Proposal awaiting review'}
+    const chunk={model:'scripted',choices:[{index:0,delta,finish_reason:next?'tool_calls':'stop'}]}
+    return new Response('data: '+JSON.stringify(chunk)+'\n\ndata: [DONE]\n\n',{headers:{'Content-Type':'text/event-stream'}})
+  }
+  const engine=new Engine({originUrl:caller,byokKey:'local-only-test-marker',modelOverride:'scripted'})
+  const result=await engine.runTurn(question)
+  assert.equal(result.text,'Proposal awaiting review')
+  assert.deepEqual(calls,['website_read_snapshot','requirements_editor','website_read_snapshot','website_propose_requirements'])
+  assert.deepEqual(pending,[desired])
+  assert.equal(draft.budget,8000)
+})

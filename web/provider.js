@@ -15,7 +15,9 @@ if(location.pathname==='/read.html'){
   const r=read(i)
   for(const k of ['day','start','end','price','label']) f.elements[k].value=r[k]
   f.elements.available.checked=r.available
-  msg.textContent=names[i]+'-01 · Version '+r.version+' · '+(r.available?'Listed':'Unavailable')
+  const listing=offer(i,r,location.origin)
+  const state=!r.available?'Unavailable':Date.parse(listing.expiresAt)<=Date.now()?'Expired · save a future session or restore the sample':'Listed until '+listing.expiresAt.slice(0,16).replace('T',' ')+' UTC'
+  msg.textContent=names[i]+'-01 · Version '+r.version+' · '+state
  }
  f.onsubmit=e=>{
   e.preventDefault()
@@ -24,5 +26,8 @@ if(location.pathname==='/read.html'){
   save(i,row);load();if(parent!==window)parent.postMessage('catalog-changed',ORIGINS[0])
  }
  f.querySelector('.ghost').onclick=()=>{save(i,base(i));load();if(parent!==window)parent.postMessage('catalog-changed',ORIGINS[0])}
- load()
+ try{load()}catch{
+  msg.textContent='Provider storage is unavailable. Enable site data in this browser to use the editor.'
+  f.inert=true
+ }
 }
