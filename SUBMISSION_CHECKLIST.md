@@ -7,15 +7,24 @@
 - [ ] Serve five independent public HTTPS roots with CORS, accessible JSON, runtime and interactive UI. Keep free judge access through judging. Availability through judging still needs monitoring.
 - [ ] Run the full official checker including live inference on each public site. Preserve sanitized output. Passing preview checks is insufficient.
 - [ ] Verify the SDK and license notices. Review repository before any public push.
-- [ ] Provide English description and testing instructions, at least one screenshot and a public YouTube demonstration under two minutes with the entrant explaining the working browser application. Clear third-party rights. No footage captured here.
+- [ ] Provide English description and testing instructions, at least one screenshot and a public YouTube demonstration under two minutes with the entrant explaining the working browser application. Clear third-party rights. The silent 75-second local Chrome capture and timed voiceover draft are in submission/. Add the entrant’s narration before publishing.
 
 ## Draft description
 LabWeave helps researchers find compatible scanning, supervision and processing sessions. It checks fixed offers against a shared budget, transfer time, qualification, file format and deadline. When a price change breaks the plan, the planner computes a narrower workstation request, asks permission and verifies the replacement. Each result travels with its inputs and a replayable check record. Facilities in this demonstration are isolated test catalogs.
 
 ## Judge review
-Scripted Chrome runs exercised the deployed browser agents. Live inference, keyboard navigation and touch testing remain open. Impact evidence is synthetic and limited to one workflow. For differentiation, emphasize conflict-derived filters and replayable repair. [Open Invoice Rulebook](https://devpost.com/software/open-invoice-rulebook-cross-border-ai-agents) also describes deterministic verification across sites. Avoid broad novelty claims. [Agentic Web Doctor](https://devpost.com/software/agentic-web-doctor) is another public comparison lead. These are public descriptions, with no independent testing or ranking.
+Scripted Chrome runs exercised the deployed browser agents. Keyboard and emulated touch dismissal passed. Physical device testing and live inference remain open. Impact evidence is synthetic and limited to one workflow. For differentiation, emphasize conflict-derived filters and replayable repair. [Open Invoice Rulebook](https://devpost.com/software/open-invoice-rulebook-cross-border-ai-agents) also describes deterministic verification across sites. Avoid broad novelty claims. [Agentic Web Doctor](https://devpost.com/software/agentic-web-doctor) is another public comparison lead. These are public descriptions, with no independent testing or ranking.
+
+## Submission materials
+
+[Description and test steps](submission/ENTRY.md) · [Silent local walkthrough](submission/LabWeave-local.mp4) · [Voiceover timing](submission/NARRATION.md) · [Public screenshot](submission/repaired.png)
 
 ## Build evidence
+
+- [x] Compared pinned upstream with 7d00d2bb923befe3646601a513a8fcd0c816bb74. Only docs/agentic_websites.md changed.
+- [x] Checked all five public runtime licenses and notices, coordinator schema files and solver export.
+- [x] Confirmed keyboard and emulated touch dismissal in Chrome with zero peer requests.
+
 
 - [x] All five deployed sites passed the pinned official checker with scripted inference on December 30, 2026. The live model request was skipped.
 

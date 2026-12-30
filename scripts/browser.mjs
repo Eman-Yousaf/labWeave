@@ -107,6 +107,27 @@ try{
  assert.equal(await evaluate("document.activeElement.id"),'confirm')
  assert.equal(requests.length,0)
  console.log('PASS: Enter, default deny, Tab, Escape, focus restored, zero peer requests')
+ await cmd('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true})
+ await cmd('Emulation.setTouchEmulationEnabled',{enabled:true})
+ async function tap(selector){
+  const point=await evaluate(`(()=>{
+   const el=document.querySelector(${JSON.stringify(selector)})
+   el.scrollIntoView({block:'center',behavior:'instant'})
+   const r=el.getBoundingClientRect()
+   return {x:r.left+r.width/2,y:r.top+r.height/2}
+  })()`)
+  await pause(150)
+  await cmd('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]})
+  await cmd('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+ }
+ await tap('#confirm')
+ await wait('document.querySelector("dialog").open')
+ await tap('dialog button[value=no]')
+ await wait('!document.querySelector("dialog").open')
+ assert.equal(requests.length,0,'Touch dismissal must not initiate a peer read')
+ await cmd('Emulation.setTouchEmulationEnabled',{enabled:false})
+ await cmd('Emulation.clearDeviceMetricsOverride')
+ console.log('PASS: mobile touch consent dismissal')
 
  await submit('UNKNOWN',false)
  assert.equal(requests.length,0,'Peer traffic before consent')
