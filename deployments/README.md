@@ -11,3 +11,7 @@ Build and runtime logs stay in the ignored `.codex-run` directory. Each deployme
 Workers Free has request and CPU limits. This deployment creates no D1, KV, R2, Durable Objects, queues, paid add-ons or custom domains. The testbed's browser-local catalogs remain local to each visitor and provider origin.
 
 After Wrangler reports all five URLs, retry HTTPS, CORS, Chrome and official checks without another deployment using `bash scripts/verify-live.sh`. It reads the generated `.codex-run/live-origins.txt`. If a localhost build has replaced dist, first restore the public build with `ORIGINS="$(cat .codex-run/live-origins.txt)" npm run package:sites`.
+
+For an independent public retest, run Public browser interoperability in GitHub Actions. It uses a clean Chrome profile and scripted inference on the five HTTPS sites. Download public-browser for pictures. This workflow does not deploy or use secrets. To diagnose QUIC failures locally prepend LABWEAVE_HTTP2=1 to the browser command.
+
+To retain only finding codes from a completed five-site checker log, set ORIGINS as above and run `node scripts/check-report.mjs path/to/log`. This only summarizes a run. Keep the original transcripts private.

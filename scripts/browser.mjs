@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import {scriptedTurn} from '../tests/scripted-turn.js'
 import {origins} from './upstream.mjs'
 const dir=mkdtempSync(tmpdir()+'/labweave-')
-const chrome=spawn(process.env.CHROME||'google-chrome',['--headless','--remote-debugging-port=0','--user-data-dir='+dir,'--no-first-run','about:blank'],{stdio:'inherit'})
+const chrome=spawn(process.env.CHROME||'google-chrome',['--headless',...(process.env.LABWEAVE_HTTP2==='1'?['--disable-quic']:[]),'--remote-debugging-port=0','--user-data-dir='+dir,'--no-first-run','about:blank'],{stdio:'inherit'})
 const sockets=[],requests=[],errors=[]
 let credentialLeak=false
 const marker='labweave-test-marker'
@@ -20,6 +20,7 @@ async function connect(url){
  const pending=new Map()
  ws.onmessage=event=>{
   const message=JSON.parse(event.data)
+  if(message.method==='Network.loadingFailed')console.warn('Chrome network failure',message.params.type,message.params.errorText)
   if(message.method==='Network.requestWillBeSent'){
    const request=message.params.request
    const target=new URL(request.url)
@@ -32,7 +33,7 @@ async function connect(url){
   pending.get(message.id)?.(message)
  }
  const cmd=(method,params={})=>new Promise((resolve,reject)=>{
-  const seq=++id,timer=setTimeout(()=>{pending.delete(seq);reject(Error(method+' timeout'))},30000)
+  const seq=++id,timer=setTimeout(()=>{pending.delete(seq);reject(Error(method+' timeout'))},method==='Runtime.evaluate'?90000:30000)
   pending.set(seq,m=>{
    pending.delete(seq)
    clearTimeout(timer)
@@ -42,7 +43,6 @@ async function connect(url){
   ws.send(JSON.stringify({id:seq,method,params}))
  })
  await cmd('Network.enable')
- await cmd('Network.setCacheDisabled',{cacheDisabled:true})
  await cmd('Runtime.enable')
  async function evaluate(expression){
   const r=await cmd('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true})
@@ -212,6 +212,35 @@ try{
  }`)
  await submit('INFEASIBLE')
  assert.ok(await evaluate("window.labweaveRead().conflicts.includes('deadline')"))
+ // Isolate two further conflicts. Restore the original price before each.
+ for(const [reason,format,minutes] of [['transfer','OBJ',45],['format','PLY',30]]){
+  await provider.evaluate(`{
+   const f=document.querySelector('main form')
+   f.elements.price.value=30
+   f.elements.label.value='${format}'
+   f.requestSubmit()
+  }`)
+  await evaluate(`{
+   document.querySelector('#by').value='14:00'
+   const field=document.querySelector('#buffer')
+   field.value=${minutes}
+   field.dispatchEvent(new Event('input',{bubbles:true}))
+  }`)
+  await submit('INFEASIBLE')
+  const failed=await evaluate('window.labweaveRead()')
+  assert.deepEqual(failed.conflicts,[reason])
+  assert.equal(failed.filter.format,'OBJ')
+  assert.equal(failed.filter.max,3000)
+  assert.equal(failed.filter.after.slice(11,16),minutes===45?'11:45':'11:30')
+  requests.length=0
+  await submit('VERIFIED',true,'#timeline button')
+  assert.deepEqual([...new Set(requests.map(u=>new URL(u).origin))],[origins[4]])
+  const fixed=await evaluate('window.labweaveRead()')
+  assert.deepEqual(fixed.requirements,failed.requirements)
+  assert.equal(fixed.totalMinor,7200)
+  assert.ok(fixed.checks.length===8&&fixed.checks.every(c=>c.ok))
+  console.log('PASS: '+reason+' conflict repaired by Flux alone')
+ }
  await cmd('Network.setBlockedURLs',{urls:[origins[2]+'/agent-manifest.json']})
  await submit('UNKNOWN')
  await cmd('Network.setBlockedURLs',{urls:[]})

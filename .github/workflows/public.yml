@@ -1,0 +1,30 @@
+name: Public browser interoperability
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/public.yml
+permissions:
+  contents: read
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - name: Exercise five published networks with scripted inference
+        env:
+          ORIGINS: https://labweave-workspace-261230-bfa311.labweave.workers.dev,https://labweave-forma-261230-bfa311.labweave.workers.dev,https://labweave-relay-261230-bfa311.labweave.workers.dev,https://labweave-vector-261230-bfa311.labweave.workers.dev,https://labweave-flux-261230-bfa311.labweave.workers.dev
+        run: npm run browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-browser
+          path: screenshots/
+          if-no-files-found: warn

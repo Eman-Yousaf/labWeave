@@ -36,7 +36,7 @@ done
 # Browser suite exercises actual peer network loading/delegation with scripted inference.
 echo 'Running browser cross-origin delegation suite.'
 status=0
-ORIGINS="$ORIGINS" AGENTIC_WEB="$UPSTREAM" npm run browser
+ORIGINS="$ORIGINS" AGENTIC_WEB="$UPSTREAM" npm run browser || status=1
 # Full checker uses its scripted browser turns and skips only the optional real model
 # request when CONFORMANCE_OTARI_API_KEY is not set. Never invent credentials.
 echo 'Running the official checker for each deployed site.'

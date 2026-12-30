@@ -61,3 +61,8 @@ No production architecture fallback or solver changes were made. Do not mark bro
 - Tested a standalone qualification repair with a new synthetic supervisor and replayed the $79 certificate using engine/cli.ts. Added the example to CI. No extra public origin or runtime permission.
 - Corrected the independent oracle's separator for prefix IDs. Added 1,024 deterministic subset and tie comparisons beyond the 256 benchmark seeds. In an isolated checkout of the updated files, npm test passed 38/38, npm run build succeeded and npm run benchmark reproduced every non-timing row. Kept the recorded timings from the previous run.
 - Updated private baseline logging and failure classification. Syntax checked, no model requests. First GitHub milestone verified at abe2d847c5cb520ad798423dc1b41f6a2cb17f64.
+
+## December 30 · Public network diagnostics
+- All five existing Workers updated in place. HTTPS manifest and CORS checks succeeded. First post-deploy Chrome run timed out in CDP. The next missed a permitted offer amid TLS resets. Additional attempts reported QUIC timeout and connection resets. Added an independent public Chrome workflow on a GitHub-hosted runner, with no model key. Scripted inference only.
+- Added browser checks for transfer and format repair, extended the CDP evaluation timeout, retained a clean Chrome profile with normal caching and added optional LABWEAVE_HTTP2=1 diagnostics. Application read limits unchanged. Browser failure now preserves the nonzero exit while allowing all official checks to run.
+- Tested the finding-code exporter on the five-site baseline log. In the isolated build, 38/38 tests, benchmark and build passed. GitHub confirmed both previous commits and both CI runs succeeded.

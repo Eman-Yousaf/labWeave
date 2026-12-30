@@ -28,7 +28,7 @@ export async function scriptedTurn(decision,marker,index=0){
  }
  try{
   const engine=new Engine({originUrl:location.origin,byokKey:marker,modelOverride:'scripted'})
- const {observeReads}=await import('/site.js');observeReads(engine)
+  const {observeReads}=await import('/site.js');observeReads(engine)
   engine.onConsent=async info=>{
    if(info.peerOrigin!==new URL(peer).host)throw Error('Unexpected peer')
    prompts++
