@@ -1,16 +1,25 @@
 # LabWeave
 
-LabWeave finds compatible lab sessions across independent provider websites. It runs in the browser and produces a JSON record that another person can check offline.
+LabWeave is a browser-based constraint planner for lab equipment, staffing and processing time. It combines offers from independent websites and exports a plan that anyone can verify offline.
 
-A 3D scanner, a qualified technician and a workstation can all be available while the combined job is impossible. The technician may leave before the scan ends, or the workstation may start too soon for the file transfer. LabWeave checks the combination and can request a replacement workstation while keeping the scan and supervision unchanged.
+A scanner, a qualified technician and a workstation may each be available, yet the technician’s shift might end halfway through the scan. Even with full coverage, a workstation could start before the files arrive. LabWeave checks the schedule as a whole. When processing is the problem, it can ask a second provider for a compatible slot while keeping the scan and technician.
 
 **[Open the live workspace](https://labweave-workspace-261230-bfa311.labweave.workers.dev/)** · [Provider integration](docs/sdk.md) · [Validation](docs/validation.md) · [Benchmarks](benchmarks/results.md)
 
 ![Verified scan, supervision and processing sessions on a UTC timeline](docs/images/desktop.png)
 
-## Try a repair
+## Try the live demo
 
-The public sites are fictional research testbeds. The planner works without an API key. No booking or payment occurs.
+The four providers are fictional research testbeds. You can run the planner without an API key. The demo makes no reservations or payments.
+
+The latest public Chrome workflow passed. A connection error prevented the separate upstream checker from verifying Forma on retest. See the [validation record](docs/validation.md) for details.
+
+| Provider | What it supplies |
+|---|---|
+| [Forma](https://labweave-forma-261230-bfa311.labweave.workers.dev/) | A fixed 3D scanning session |
+| [Relay](https://labweave-relay-261230-bfa311.labweave.workers.dev/) | A technician qualified to supervise the scan |
+| [Vector](https://labweave-vector-261230-bfa311.labweave.workers.dev/) | The first processing slot |
+| [Flux](https://labweave-flux-261230-bfa311.labweave.workers.dev/) | An alternative processing slot |
 
 1. Keep the default $80 budget, 30-minute transfer and 14:00 UTC deadline. Choose **Confirm & review access** and approve the three catalog reads. With the sample offers, the plan costs $80 and finishes at 12:30 UTC.
 2. Reduce the budget to $75 and confirm again. The scanner and technician cost $50 together, leaving $25 for processing. Vector costs $30.
@@ -46,6 +55,16 @@ The workspace and four providers run on separate origins. The optional assistant
 
 The TypeScript engine minimizes cost or completion time over the retrieved slots. It checks coverage, qualifications, format, transfer time, budget and deadline. A separate verifier recomputes assignment membership and constraints. A limited search can return a verified plan without establishing optimality.
 
+### Reading a result
+
+| Status | Meaning |
+|---|---|
+| `VERIFIED` | The assignment passed independent checks. Consult `optimal` before treating it as the best option. |
+| `INFEASIBLE` | No combination met the requirements in the searched catalogs. Another provider might still help. |
+| `UNKNOWN` | The planner lacks enough evidence or search time to reach a conclusion. |
+
+### Technology stack
+
 The front end uses HTML, CSS and JavaScript modules. Node.js builds the static sites, runs the tests and provides the offline verifier. Chrome integration tests use the DevTools Protocol. The hosted testbeds use Cloudflare Workers Static Assets.
 
 ## Run locally
@@ -71,13 +90,17 @@ npm start
 
 An existing checkout can also be selected with `AGENTIC_WEB`. Use **AI model settings** in the browser for optional inference. Model requests may incur charges. See [runtime setup and consent](docs/runtime.md).
 
-## Check a plan or integrate a provider
+## Verify a downloaded certificate
+
+From the project root, pass the path to the downloaded JSON file.
 
 ```sh
 node engine/cli.ts labweave.json
 ```
 
 The CLI exits with 0 for valid and fresh evidence, 1 for invalid input and 2 for a valid but expired snapshot. It requires no provider connection.
+
+## Integrate a provider
 
 The [SDK example](examples/onboard.ts) adds a fictional technician with a required qualification and exports a verified $79 plan.
 
@@ -95,18 +118,23 @@ For a web integration, configure a provider origin at build time, expose the rea
 | `npm test` | Build, agent wiring, solver, verifier, provider and workflow tests. Runtime tests require the pinned checkout. |
 | `npm run build` | Generate the five site roots and offline sample in `dist/`. |
 | `npm run integration` | With the pinned checkout, Bash, Chrome and ports 8100–8104 free, run tests, start the sites, exercise Chrome and run the upstream checker. |
+| `npm run benchmark -- --check` | Compare all seeded outcomes with the published data without modifying files. |
 | `npm run benchmark` | Regenerate the [raw rows](benchmarks/results.json) and [report](benchmarks/results.md). Timings vary. |
 
 ### Synthetic evaluation
 
-The [benchmark](benchmarks/README.md) generates 256 seeded tasks with six catalogs of two slots each. Full retrieval matched independent exhaustive enumeration on all 256 tasks. Both policies found all 167 feasible cases.
+The [benchmark](benchmarks/README.md) compares two ways to decide which catalogs to read. Each seed generates three primary catalogs and three alternatives, with two slots per catalog. Tasks alternate between minimizing price and finishing early. An independent oracle enumerates every scanner, technician and workstation combination.
+
+Full retrieval matched the oracle on **256 of 256 tasks**, including ties. Both policies found all 167 feasible cases and returned zero invalid assignments.
 
 | Retrieval policy | Logical reads | Feasible plans | Worse primary objective than full retrieval |
 |---|---:|---:|---:|
 | Full | 1,536 | 167 | — |
 | Conflict-guided | 1,177 | 167 | 55 |
 
-Guided retrieval repaired 111 of 200 initial failures. It stopped at feasibility, which saved 359 simulated reads and sometimes missed cheaper or earlier plans. The browser demo has four catalogs and one alternative. The benchmark measures in-memory retrieval decisions. It excludes network latency and model performance.
+Guided retrieval starts with the three primary catalogs and follows conflicts until it finds a feasible plan or exhausts relevant alternatives. It repaired 111 of 200 initial failures and saved 359 simulated reads (23.4%). Stopping early cost up to $55 on price tasks and up to 75 minutes on finish-time tasks. [Inspect the per-task results](benchmarks/results.md).
+
+The browser demo has four catalogs and one alternative. The benchmark measures in-memory retrieval decisions. It excludes network latency and model performance.
 
 ## Trust boundaries and limitations
 
@@ -115,8 +143,10 @@ Guided retrieval repaired 111 of 200 initial failures. It stopped at feasibility
 - A certificate checks consistency against supplied evidence. Its digest cannot authenticate providers, guarantee current availability or reserve resources.
 - Model providers receive messages and data used in agent turns. Keep credentials out of chat, source control and logs. The [validation record](docs/validation.md) distinguishes scripted browser tests from live inference.
 
-## Project layout and license
+## Project layout
 
 See [architecture](docs/architecture.md) and [deployment](deployments/README.md). The solver and verifier live in `engine/`, browser UI and discovery in `web/`, runtime adapters in `agent/`, and build and verification commands in `scripts/`.
+
+## License and attribution
 
 LabWeave is [MIT licensed](LICENSE). Full builds include the [Cognizant Agentic Web reference runtime](https://github.com/cognizant-ai-labs/agentic-web) under Apache 2.0. Each site includes the upstream license and a notice describing the local change that disables cookie sharing between localhost ports.
