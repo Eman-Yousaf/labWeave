@@ -9,8 +9,17 @@ export function base(i){
  return {start,end,price,day,label:i===2?'Optical':'OBJ',available:true,version:1,updated:Date.now()}
 }
 function key(i){return 'lw.1.'+i}
-export function read(i){return JSON.parse(localStorage.getItem(key(i)))||base(i)}
-export function save(i,data){localStorage.setItem(key(i),JSON.stringify({...data,version:read(i).version+1,updated:Date.now()}))}
+export function read(i){
+ const saved=JSON.parse(localStorage.getItem(key(i)))
+ // Only generated, unedited samples roll over. Preserve all explicit edits.
+ if(saved&&(saved.sample===true||saved.version===1)&&saved.day!==day){
+  const next={...base(i),sample:true,version:saved.version+1}
+  localStorage.setItem(key(i),JSON.stringify(next))
+  return next
+ }
+ return saved||base(i)
+}
+export function save(i,data){localStorage.setItem(key(i),JSON.stringify({...data,sample:false,version:read(i).version+1,updated:Date.now()}))}
 export function offer(i,row,origin){
  return {offerId:names[i]+'-01',providerOrigin:origin,capability:caps[i],start:stamp(row.day,row.start),end:stamp(row.day,row.end),amountMinor:Math.round(row.price*100),currency:'USD',format:i===2?'':row.label,qualification:i===2?row.label:'',version:row.version,expiresAt:new Date(Math.min(Date.parse(stamp(row.day,row.start)),row.updated+86400000)).toISOString(),retrievedAt:new Date().toISOString()}
 }

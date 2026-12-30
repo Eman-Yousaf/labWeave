@@ -10,3 +10,15 @@ Use a fresh browser and five running sites. If needed, restore each sample in th
 - 102–115 s. Show synthetic measurements, the objective tradeoff and SDK. Only show conformance after passing the official check.
 
 Control trial: reset the samples and change the budget to $71. Both workstation choices fail. Restore to $80 between takes. A file-only rehearsal must be labeled offline and cannot demonstrate agent execution or different origins.
+
+## 115-second rehearsal
+
+- 0–15s. Three valid offers can break one budget. Show the fixed scan, supervisor and workstation.
+- 15–35s. Ask for an Optical scan by 14:00 UTC tomorrow with 30 minutes transfer and an $80 cap. Review the draft.
+- 35–55s. Ask Forma, Relay and Vector for unfiltered offers. Approve each, then confirm agent reads. Only describe this as live after actual inference. If latency prevents a continuous take, use the labeled no-key path from the beginning.
+- 55–75s. Change Vector to $40, save and revalidate. Show the version change and $10 excess.
+- 75–95s. Show the $30 ceiling, approve Flux alone and inspect the $72 replacement ending at 13:00 UTC.
+- 95–108s. Download the evidence, reopen it under Evidence and distinguish replay from booking.
+- 108–115s. Show the benchmark, including 55 worse objectives, and link the SDK and checker record.
+
+Backup recording title — Deterministic browser planning without inference. Confirm the default form and approve the three reads directly. Keep the provider edit and replay steps.

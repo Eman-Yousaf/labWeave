@@ -1,6 +1,7 @@
-<div class="heading"><div><small>PROJECT 01 &nbsp; / &nbsp; RESEARCH TESTBED</small><h1>Scan to mesh</h1></div><span id="badge" role=status>Awaiting confirmation</span></div>
+<div class="heading"><div><small>LABWEAVE &nbsp; / &nbsp; RESEARCH TESTBED</small><h1>Scan to mesh</h1></div><span id="badge" role=status>Awaiting confirmation</span></div>
+<div class="intro"><p>Three available sessions can still make an impossible plan. Try <b>$80</b>, then <b>$75</b> to find a replacement without changing the deadline.</p><a href="#assistant">Plan with AI ↗</a></div>
 <article hidden id="proposal" aria-live="polite"><small>PROPOSED BY THE ASSISTANT</small><h2>Review this draft</h2><p id=proposed></p><button id=apply>Use these fields</button> <button class=ghost id=dismiss>Dismiss</button><p>Applying clears your current snapshot. You still confirm before contacting providers.</p></article>
-<div class="grid"><article class="controls"><h2>Requirements</h2><p>Scan → process, with supervision throughout the scan.</p>
+<div class="grid"><article class="controls"><h2>Requirements</h2><p>No key needed · Confirm to review provider access.</p>
 <details><summary>Draft from a template</summary><p>Local template · use this exact pattern in UTC. Other requests require manual entry.</p>
 <textarea aria-label="Planning request">Scan with Optical technician and process by 2 PM for $80 with 30 minutes transfer</textarea><button id=draft class=ghost>Fill draft</button><p id=feedback role=status></p></details>
 <form id=req>
@@ -10,7 +11,9 @@
 <label>Transfer · min<input id=buffer type=number min=0 max=10080 value=30 required></label>
 <label>Certification<input id=qual maxlength=64 required value="Optical"></label>
 <label>Optimize for<select id=goal><option value=cost>Lowest cost</option><option value=finish>Earliest finish</option></select></label>
+<label class="wide"><input type=checkbox id=full> Compare both workstations up front</label>
 <button id=confirm>Confirm &amp; review access →</button></form>
+<p id=receipts role=status></p><button hidden id=useReads>Confirm &amp; check agent reads locally</button>
 <p>Changes require a new check. No bookings or payments.</p></article>
 <div><article id=timeline></article><article><h2>Verification</h2><div id=checks>Confirm requirements to check a snapshot.</div><p id=change></p><button id=export hidden>Download certificate ↓</button></article></div></div>
 <article id=providers><h2>Provider directory</h2><p id=scope></p><div id=sites></div><div id=edit></div></article>

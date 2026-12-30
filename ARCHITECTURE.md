@@ -34,3 +34,9 @@ Evidence expires locally without polling. Provider edits from the embedded edito
 ## Fallback boundaries
 
 The no-upstream preview uses a dedicated read.html frame and exact origin and source checks. The file-only artifact embeds synthetic .invalid origins and local samples. Neither fallback runs agents. Previews are for development and rehearsal only. Production packaging requires a pinned official checkout.
+
+## Delegated evidence
+
+The coordinator wraps its own pinned ActionRegistry.register after boot, before remote actions register. Only unfiltered, successful bridge read_snapshot results for the three primary origins enter the in-memory review panel. Each response passes through accept using the registered scope, then the solver checks the full snapshot on confirmation. Filtered responses cannot establish catalog completeness. Expiry, embedded edits and completed planning clear staged reads. Separate-tab edits require revalidation. The integration depends on the pinned registry signature and must be retested on upgrades.
+
+The comparison checkbox includes Flux in the initial consent. Default discovery still requests Flux only after an eligible conflict. Unedited samples roll to the next UTC day on a subsequent visit. Explicit edits remain local and can expire. A shared write service would require provider identity and access control beyond the fictional testbed.

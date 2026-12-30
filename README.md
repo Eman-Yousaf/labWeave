@@ -63,3 +63,9 @@ The [synthetic study](BENCHMARK_RESULTS.md) matched the full oracle in 256/256 c
 Set ORIGINS to the five comma-separated HTTPS origins in table order, without paths or trailing slashes. Run `npm run package:sites` and upload each directory listed in dist/targets.json to the root of its own static host. Preserve .well-known, runtime licenses, CORS and JavaScript MIME types. Configure hosts that ignore _headers explicitly. Allow the workspace to frame provider editors and action bridges. Run `npm run browser` and `npm run conformance` with the same ORIGINS, and verify actual model calls and consent under [RUNTIME.md](RUNTIME.md). For Cloudflare Workers, see the [deployment guide](deployments/README.md).
 
 Original code uses [MIT](LICENSE). Reference artifacts are generated from [Cognizant Agentic Web](https://github.com/cognizant-ai-labs/agentic-web) under Apache 2.0. Each official build carries runtime/LICENSE.txt and NOTICE.txt. The local runtime copy disables loopback key-cookie sharing across ports.
+
+## Two ways to collect evidence
+
+Try $80 with the default slots, then change the budget to $75. Approve the narrower Flux request. For a scheduling conflict, use $80 and 45 minutes of transfer. Select **Compare both workstations up front** to see how the objective changes the choice. The lowest cost is $72 and the earliest finish costs $80 with unedited samples.
+
+With a configured model, ask the assistant for a draft, review it and ask for unfiltered offers from Forma, Relay and Vector. Review each contact. Once all three bridge responses arrive, confirm the agent reads in Requirements. This consumes the receipts locally. Refusals and incomplete reads never authorize a new request. Chat text has no evidentiary role. Chrome exercises this path with scripted inference. Live model performance is unknown.

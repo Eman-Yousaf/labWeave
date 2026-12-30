@@ -17,3 +17,9 @@ Use Node 26. Run npm ci, npm run benchmark and npm run integration on a machine 
 The reference build passed 35 Node tests. The offline build passed 26, skipping nine runtime tests. npm run review:files uses the unmodified SiteCheck class with the local HTTP handler supplying response fixtures. Each file result was PASS. The full checker subsequently passed on all five localhost origins and all five public HTTPS origins with scripted inference. Chrome exercised real cross-origin messaging, reload persistence, consent, repair, evidence download and replay, rejection of altered evidence and a blocked provider request.
 
 Chrome checks use a disposable profile. The agent turns in that suite script only the model and consent decisions while requiring browser fetch, action bridge and storage. The planner tests drive dialogs, provider edits, deadline/budget validation, repair, evidence replay and an unavailable peer. The full official checker exercises the chat UI separately. Manually check mobile touch, focus and tab order, dialog dismissal, contrast and partitioned storage before release. No TypeScript compiler or lint package was installed here. Syntax checks and executable tests are distinct from type checking.
+
+## December 30 retest
+
+The five baseline HTTPS checks at upstream b747a436 passed file checks, R1, P1 and P3 scripted browser execution, P5 consent (workspace decline, providers have no peers) and P6 router isolation. P4 had no irreversible action. P2 skipped on all five. HEAD 7d00d2bb differs only in docs/agentic_websites.md.
+
+The updated Chrome suite additionally requires three delegated reads, no requests on local confirmation and $72 with up-front comparison. Run npm run integration. Scripted responses cover the model boundary only. Tests exercise 45-minute transfer and mismatched workstation format, plus rejection of an irrelevant workstation query for missing certification.

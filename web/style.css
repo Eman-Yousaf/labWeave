@@ -18,3 +18,13 @@ input,textarea,select,button{padding:12px;border:1px solid #3a4751;border-radius
 #timeline.stale{opacity:.7}
 #badge{max-width:100%;overflow-wrap:anywhere}
 @media(max-width:520px){.slot summary{font-size:13px}.axis{font-size:11px}}
+.intro{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 20px;padding:14px 18px;border-left:3px solid var(--mint);background:#142326;border-radius:0 10px 10px 0}
+.intro p{margin:0;max-width:74ch;color:#d2e5e6}
+.intro a,.intro b{color:var(--mint)}
+#receipts:empty{display:none}
+#receipts{font:14px/1.6 ui-monospace,monospace;color:var(--mint)}
+#badge.ok{background:#123029;border-color:#296758}
+#badge.warn{background:#342619;border-color:#765537}
+@media(min-width:801px){main{margin-top:22px}.controls input,.controls select{padding:9px}.heading h1{font-size:44px}}
+.wide{grid-column:1/-1}
+.comparison{padding:12px;background:#102825;color:var(--mint);border-radius:8px}

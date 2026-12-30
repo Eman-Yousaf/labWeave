@@ -16,7 +16,7 @@ function reset(msg='Requirements changed'){
  $('#confirm').textContent='Confirm & review access →'
  draw()
 }
-form.oninput=()=>reset()
+form.oninput=()=>{reset();displayReceipts()}
 function values(){
  return {budget:Math.round(+$('#budget').value*100),buffer:+$('#buffer').value,deadline:stamp($('#date').value,$('#by').value),qualification:$('#qual').value,objective:$('#goal').value}
 }
@@ -50,7 +50,7 @@ window.labweaveRead=()=>{
  try{const value=values();requirements(value);draft=value}catch{}
  return structuredClone({ok:true,draft,peers:origins.slice(1),requirements:req??null,
   offers,status:plan?.status||badge.textContent,conflicts:plan?.conflicts??[],details:plan?conflictDetails(req,offers,plan):[],filter:query??null,
-  selection:plan?.selected??[],checks:plan?.checks??[]})
+  totalMinor:plan?.cost,finishUTC:plan?.finish,optimalWithinSnapshot:plan?.optimal,selection:plan?.selected??[],checks:plan?.checks??[]})
 }
 $('#draft').onclick=()=>{
  const m=/^Scan with ([\w.-]+) technician and process by (1[0-2]|[1-9]) (AM|PM) for \$(\d+(?:\.\d{1,2})?) with (\d+) minutes transfer$/i.exec($('textarea').value.trim())
@@ -75,12 +75,35 @@ async function fetchRows(i,q,signal){
  })
 }
 function describe(q){return q.format+' workstation ≤ '+money(q.max)+' · start ≥ '+q.after.slice(0,16).replace('T',' ')+' UTC · finish by '+q.by.slice(0,16).replace('T',' ')+' UTC'}
-async function run(repair=false){
+const receipts=new Map()
+function displayReceipts(){
+ const ready=!$('#full').checked&&[1,2,3].every(i=>receipts.has(i))
+ $('#useReads').hidden=!ready
+ $('#receipts').textContent=[...receipts].map(([i,rows])=>names[i]+' · '+rows.map(o=>o.offerId+' v'+o.version+' '+money(o.amountMinor)).join(', ')).join(' / ')
+}
+if(!offline&&OFFICIAL)window.labweaveReceipt=(origin,rows)=>{
+ const i=origins.indexOf(origin)
+ if(i<1||i>3)return
+ receipts.delete(i)
+ try{
+  const valid=accept(i,origin,rows)
+  if(valid.length)receipts.set(i,valid)
+ }catch{}
+ displayReceipts()
+}
+$('#useReads').onclick=()=>{if(form.reportValidity())run(false,true)}
+async function run(repair=false,reuse=false){
  if(busy||dialog.open)return
  try{
   const r=values();requirements(r)
   $('#proposal').hidden=true
-  const q=repair?query:null, ids=repair?[4]:used?[1,2,3,4]:[1,2,3]
+  const q=repair?query:null, ids=repair?[4]:used||$('#full').checked?[1,2,3,4]:[1,2,3]
+  let fresh
+  if(reuse){
+   if($('#full').checked||![1,2,3].every(i=>receipts.has(i)))throw Error('Missing agent reads')
+   fresh=[1,2,3].flatMap(i=>receipts.get(i))
+   used=false
+  }else{
   $('#permission').textContent=(offline?'Read offline samples from ':'Read network metadata, availability, prices and compatibility from ')+ids.map(i=>origins[i]).join(', ')+(q?'. Send filter: '+describe(q):'. No requirements sent.')
   dialog.returnValue='no';dialog.showModal()
   await new Promise(done=>dialog.onclose=done)
@@ -90,7 +113,6 @@ async function run(repair=false){
   badge.textContent='Reading offers…';badge.className='';$('#export').hidden=true
   const controller=new AbortController()
   const timeout=setTimeout(()=>controller.abort(),10000)
-  let fresh
   try{
    fresh=(await Promise.all(ids.map(async i=>{
     const rows=accept(i,origins[i],await fetchRows(i,q,controller.signal))
@@ -98,12 +120,15 @@ async function run(repair=false){
     return rows
    }))).flat()
   }finally{clearTimeout(timeout);controller.abort()}
+  }
+  receipts.clear();displayReceipts()
   const changes=repair?['Targeted read · '+fresh.length+' matching offers']:changesSince(offers,fresh)
+  const comparison=repair&&plan?.conflicts.length?'Requested alternative for '+plan.conflicts.join(' + ')+' · Flux ≤ '+money(q.max)+' · ':''
   const previous=wasVerified?'VERIFIED':plan?.status
-  req=r;offers=repair?[...offers,...fresh]:fresh;used||=repair
+  req=r;offers=repair?[...offers,...fresh]:fresh;used||=repair||!!$('#full').checked
   const result=diagnose(req,offers);plan=result.plan;wasVerified=plan.status==='VERIFIED';query=used?null:result.query
-  $('#change').textContent=(changes.length&&previous==='VERIFIED'?'Previous snapshot invalidated. ':'')+changes.join(' / ')
-  badge.textContent=plan.status+(plan.status==='VERIFIED'?' · '+(repair?'repaired':previous?'rechecked':'snapshot'):' · known offers')
+  $('#change').textContent=(changes.length&&previous==='VERIFIED'?'Previous snapshot invalidated. ':'')+comparison+changes.join(' / ')
+  badge.textContent=plan.status+(plan.status==='VERIFIED'?' · '+(repair?'repaired':reuse?'agent reads':previous?'rechecked':'snapshot'):' · known offers')
   badge.className=plan.status==='VERIFIED'?'ok':'warn'
   $('#checks').textContent=''
   if(plan.checks.length){
@@ -121,6 +146,13 @@ async function run(repair=false){
  finally{busy=false;form.inert=false;panel.inert=false;$('#providers').inert=false}
 }
 form.onsubmit=e=>{e.preventDefault();run()}
+function repairSummary(){
+ if(!used||!plan?.finish)return ''
+ const original=offers.find(o=>o.capability==='compute'&&o.providerOrigin===origins[3])
+ const chosen=plan.selected[2]
+ if(!original||chosen.providerOrigin!==origins[4])return ''
+ return 'Workstation comparison · '+[original,chosen].map(o=>o.offerId+' '+money(o.amountMinor)+' · ends '+time(o.end)+' UTC').join(' → ')
+}
 function draw(){
  panel.classList?.remove('stale')
  const rows=plan?.selected.length?plan.selected:offers
@@ -149,6 +181,7 @@ function draw(){
    const info=document.createElement('p');info.textContent=o.providerOrigin+' · v'+o.version+' · '+(o.format||o.qualification)+' · '+o.start+' – '+o.end+' · fetched '+o.retrievedAt+' · expires '+o.expiresAt;d.append(info)
   }
   if(plan.finish){
+   if(repairSummary())add('p',repairSummary(),'comparison')
    add('strong',money(plan.cost)+' / '+money(req.budget)+'    ·    Finish '+clock(plan.finish)+' UTC')
    const [scan,tech,compute]=plan.selected
    const gap=(Date.parse(compute.start)-Date.parse(scan.end))/60000
@@ -163,6 +196,7 @@ function draw(){
 }
 draw()
 function stale(){
+ receipts.clear();displayReceipts()
  if(!plan)return
  $('#change').textContent='The snapshot may have changed or expired. Read the catalogs again.'
  plan=null;query=null;badge.textContent='Stale · revalidate';badge.className='warn'
@@ -170,7 +204,7 @@ function stale(){
  $('#timeline').classList?.add('stale')
  panel.querySelector('button')?.remove()
 }
-setInterval(()=>{if(!busy&&offers.some(o=>Date.parse(o.expiresAt)<=Date.now()))stale()},1000)
+setInterval(()=>{if([...receipts.values()].flat().some(o=>Date.parse(o.expiresAt)<=Date.now())){receipts.clear();displayReceipts()}if(!busy&&offers.some(o=>Date.parse(o.expiresAt)<=Date.now()))stale()},1000)
 for(let i=1;i<origins.length;i++){
  const b=document.createElement('button');b.className='ghost'
  b.textContent=names[i]+' / '+roles[i]+' · '+origins[i]

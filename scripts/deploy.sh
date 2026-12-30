@@ -33,8 +33,8 @@ mkdir -p .codex-run deployments/workers
 # Keep Wrangler diagnostics writable in the project sandbox. Wrangler sanitizes its logs by default.
 export WRANGLER_LOG_PATH="$ROOT/.codex-run/wrangler.log"
 LOG="$ROOT/.codex-run/cloudflare-deploy.log"
-SUFFIX="${LABWEAVE_DEPLOY_SUFFIX:-$(date -u +%y%m%d)-$(od -An -N3 -tx1 /dev/urandom | tr -d ' \n')}"
-if [[ ! "$SUFFIX" =~ ^[a-z0-9-]{1,24}$ ]]; then echo 'LABWEAVE_DEPLOY_SUFFIX must contain 1–24 lowercase letters, digits or hyphens.' >&2; exit 1; fi
+SUFFIX=261230-bfa311
+WORKERS_SUBDOMAIN=labweave.workers.dev
 SLUGS=(workspace forma relay vector flux)
 NAMES=()
 for slug in "${SLUGS[@]}"; do NAMES+=("labweave-${slug}-${SUFFIX}"); done
@@ -78,24 +78,6 @@ JSON
 }
 write_configs
 
-# Workers.dev exposes a deployment URL in Wrangler output. Bootstrap only the
-# workspace, derive this account's subdomain, then rebuild all peer links precisely.
-BOOT_ORIGINS="https://${NAMES[0]}.invalid,https://${NAMES[1]}.invalid,https://${NAMES[2]}.invalid,https://${NAMES[3]}.invalid,https://${NAMES[4]}.invalid"
-echo 'Building bootstrap static assets against temporary origins.'
-ORIGINS="$BOOT_ORIGINS" AGENTIC_WEB="$UPSTREAM" npm run build
-BOOT_OUT="$(run_wrangler deploy --config "deployments/workers/${NAMES[0]}/wrangler.jsonc" 2>&1)" || {
-  printf '%s\n' "$BOOT_OUT" | sed -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/[email redacted]/g; s/(Bearer )[A-Za-z0-9._-]+/\1[redacted]/g' | tee -a "$LOG" >&2
-  echo 'Bootstrap deployment failed. No final sites were published.' >&2
-  exit 1
-}
-printf '%s\n' "$BOOT_OUT" >> "$LOG"
-BOOT_URL="$(printf '%s\n' "$BOOT_OUT" | grep -Eo 'https://[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev' | tail -1 || true)"
-if [[ -z "$BOOT_URL" ]]; then
-  echo 'Wrangler did not report a workers.dev URL. Enable the free workers.dev subdomain in Cloudflare dashboard, then rerun.' >&2
-  echo 'The workspace bootstrap Worker may exist but still contains temporary peer URLs.' >&2
-  exit 1
-fi
-WORKERS_SUBDOMAIN="${BOOT_URL#https://${NAMES[0]}.}"
 ORIGINS=""
 for name in "${NAMES[@]}"; do
   origin="https://${name}.${WORKERS_SUBDOMAIN}"
@@ -111,7 +93,16 @@ ORIGINS="$ORIGINS" AGENTIC_WEB="$UPSTREAM" npm run package:sites
 for i in 1 2 3 4 0; do
   name="${NAMES[$i]}"
   echo "Deploying $name on Workers Static Assets (free Workers plan)."
-  run_wrangler deploy --config "deployments/workers/$name/wrangler.jsonc" 2>&1 | tee -a "$LOG"
+  output="$(run_wrangler deploy --config "deployments/workers/$name/wrangler.jsonc" 2>&1)" || {
+    printf '%s\n' "$output" >> "$LOG"
+    echo "Deployment failed for $name. Check private Wrangler log." >&2
+    exit 1
+  }
+  printf '%s\n' "$output" >> "$LOG"
+  grep -Fxq "https://$name.$WORKERS_SUBDOMAIN" <<< "$(echo "$output" | grep -Eo 'https://[a-z0-9.-]+\.workers\.dev')" || {
+    echo "Expected deployment URL missing for $name" >&2
+    exit 1
+  }
 done
 
 printf '\nDeployed origins\n%s\n' "${ORIGINS//,/$'\n'}"

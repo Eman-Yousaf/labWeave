@@ -51,6 +51,11 @@ const summary={tasks,agreement:rows.filter(r=>r.agreement).length,feasible:rows.
   fullRequests:tasks*6,targetRequests:rows.reduce((n,r)=>n+r.reads.length,0)}
 writeFileSync('benchmarks/results.json',JSON.stringify({summary,rows},null,2)+'\n')
 console.log(summary)
+function losses(objective:string){
+ const cohort=rows.filter(r=>r.objective===objective&&r.discovered)
+ const worse=cohort.filter(r=>Number(r.gap)>0).sort((a,b)=>Number(b.gap)-Number(a.gap))
+ return worse.length+'/'+cohort.length+' worse, largest gap '+(worse[0]?.gap??0)+' '+(objective==='cost'?'cents':'minutes')+' (seed '+(worse[0]?.seed??'none')+')'
+}
 writeFileSync('BENCHMARK_RESULTS.md',`# Synthetic catalog evaluation
 
 Node ${process.version}, seeds 1–256. Reproduce with node benchmarks/run.ts. See [raw results](benchmarks/results.json) and [design](BENCHMARK_PLAN.md).
@@ -63,5 +68,7 @@ Full retrieval agreed with the independent oracle on ${summary.agreement}/256 ou
 |C guided|${summary.targetRequests}|${summary.discovered}|${rows.filter(r=>r.falseGuided).length}|${sum('guidedMs')}|
 
 Guided search repaired ${summary.repaired} of ${rows.filter(r=>r.initially==='INFEASIBLE').length} initial failures. On ${rows.filter(r=>Number(r.gap)>0).length} discoveries the primary objective was worse than full retrieval. Raw gaps are cents for cost or minutes for finish. C requests the first unread alternative role implicated by the conflict and stops at feasibility or exhaustion of relevant catalogs. Its infeasibility labels apply only to the retrieved subset. This measures a synthetic policy using engine conflicts, independent of browser routing. There were zero external calls. No real-model trials, token measurements or cost estimates. Hypothesis A remains untested.
+
+Among verified discoveries, cost had ${losses('cost')}. Finish time had ${losses('finish')}. Inspect the named seeds in the raw rows. Timings include repeated solver calls for guided retrieval and exclude network and inference latency.
 `)
 if(summary.agreement!==tasks||rows.some(r=>r.falseGuided))process.exitCode=1

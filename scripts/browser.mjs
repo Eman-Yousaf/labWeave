@@ -135,8 +135,17 @@ try{
   const result=await evaluate('('+scriptedTurn.toString()+')('+JSON.stringify(decision)+','+JSON.stringify(marker)+')')
   assert.deepEqual(result,{prompts:1,seenOffer:decision==='allow',denied:decision==='decline',completed:true})
   if(decision==='decline')assert.equal(requests.length,0)
+  assert.equal(await evaluate("document.querySelector('#receipts').textContent.includes('Forma-01')"),decision==='allow')
+ }
+ for(const index of [1,2]){
+  const result=await evaluate('('+scriptedTurn.toString()+')("allow",'+JSON.stringify(marker)+','+index+')')
+  assert.ok(result.seenOffer&&result.completed&&result.prompts===1)
  }
  requests.length=0
+ await evaluate("document.querySelector('#useReads').click()")
+ await wait("document.querySelector('#badge').textContent==='VERIFIED · agent reads'")
+ assert.equal(requests.length,0)
+ console.log('PASS: three delegated bridge responses verified locally without repeat reads')
  await submit('VERIFIED')
  const initial=await evaluate('window.labweaveRead()')
  assert.equal(initial.checks.length,8)
@@ -149,6 +158,11 @@ try{
  assert.ok(!requests.some(url=>url.startsWith(origins[4]+'/')))
  await shot('desktop',1360);await shot('mobile',390)
  await cmd('Emulation.clearDeviceMetricsOverride')
+ await evaluate("document.querySelector('#full').click()")
+ await submit('VERIFIED')
+ assert.equal(await evaluate("window.labweaveRead().totalMinor"),7200)
+ await evaluate("document.querySelector('#full').click()")
+ await submit('VERIFIED')
  // Independent provider tab, same visitor. Revalidate the original open workspace.
  const provider=await connect((await json('new?about:blank','PUT')).webSocketDebuggerUrl)
  await provider.open(3)

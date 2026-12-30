@@ -35,3 +35,6 @@ Scripted Chrome runs exercised the deployed browser agents. Keyboard and emulate
 ## Deployed testbed · December 30, 2026
 
 [Workspace](https://labweave-workspace-261230-bfa311.labweave.workers.dev/) · [Forma](https://labweave-forma-261230-bfa311.labweave.workers.dev/) · [Relay](https://labweave-relay-261230-bfa311.labweave.workers.dev/) · [Vector](https://labweave-vector-261230-bfa311.labweave.workers.dev/) · [Flux](https://labweave-flux-261230-bfa311.labweave.workers.dev/)
+
+### Updated rehearsal
+Confirm three agent reads without further traffic. Compare both workstations under both objectives. Use the new price comparison and certificate replay in updated captures. The earlier video predates these controls. Live trials remain blocked on an authorized model credential.

@@ -106,3 +106,31 @@ test('conflict measurements and provider change details reflect the supplied slo
  const changed=rows.map(o=>({...o,version:2,end:stamp(day,'13:00')}))
  assert.match(changesSince(rows,changed)[0],/end .*13:00/)
 })
+test('guided workstation replacement preserves format and transfer constraints',()=>{
+ memory.clear()
+ const rows=[1,2,3].flatMap(i=>catalog(i,origin(i)))
+ const flux=catalog(4,origin(4))
+ for(const conflict of ['transfer','format']){
+  const r={...req,buffer:conflict==='transfer'?45:30}
+  const pool=structuredClone(rows)
+  if(conflict==='format')pool[2].format='PLY'
+  const result=diagnose(r,pool)
+  assert.deepEqual(result.plan.conflicts,[conflict])
+  const next=diagnose(r,pool.concat(filterOffers(flux,result.query)))
+  assert.equal(next.plan.status,'VERIFIED')
+  assert.equal(next.plan.cost,7200)
+ }
+ assert.equal(diagnose({...req,qualification:'Electrical'},rows).query,undefined)
+ assert.equal(diagnose(req,rows.concat(flux)).plan.cost,7200)
+ assert.equal(diagnose({...req,objective:'finish'},rows.concat(flux)).plan.cost,8000)
+})
+test('only generated samples roll forward across UTC dates',()=>{
+ memory.clear()
+ const old={...read(1),day:'2025-01-01'}
+ memory.set('lw.1.1',JSON.stringify(old))
+ assert.equal(read(1).day,day)
+ assert.equal(read(1).version,2)
+ save(1,old)
+ assert.equal(read(1).day,old.day)
+ assert.equal(read(1).version,3)
+})

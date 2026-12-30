@@ -41,6 +41,6 @@ for(const [i,origin] of origins.entries()){
    const code=js.replace(/from '\.\/(\w+\.js)'/g,(_,dep)=>"from '"+urls[dep]+"'")
    urls[name]='data:text/javascript;base64,'+Buffer.from(code).toString('base64')
   }
-  writeFileSync('dist/offline.html',html.replace('PROJECT 01','OFFLINE SAMPLES').replace('<section id="assistant"></section>','<section id="assistant">Offline testbed · no agent runtime or remote providers</section>')+'<script type=module src="'+urls[entry]+'"></script></body></html>')
+  writeFileSync('dist/offline.html',html.replace('LABWEAVE','OFFLINE SAMPLES').replace('<section id="assistant"></section>','<section id="assistant">Offline testbed · no agent runtime or remote providers</section>')+'<script type=module src="'+urls[entry]+'"></script></body></html>')
  }
 }
