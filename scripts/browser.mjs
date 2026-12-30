@@ -64,7 +64,7 @@ async function connect(url){
 }
 try{
  let port
- for(let i=0;i<100&&!port&&chrome.exitCode===null&&!chrome.signalCode;i++){
+ for(let i=0;i<600&&!port&&chrome.exitCode===null&&!chrome.signalCode;i++){
   await pause(100)
   try{port=readFileSync(dir+'/DevToolsActivePort','utf8').split('\n')[0]}catch{}
  }

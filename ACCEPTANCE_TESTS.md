@@ -23,3 +23,7 @@ Chrome checks use a disposable profile. The agent turns in that suite script onl
 The five baseline HTTPS checks at upstream b747a436 passed file checks, R1, P1 and P3 scripted browser execution, P5 consent (workspace decline, providers have no peers) and P6 router isolation. P4 had no irreversible action. P2 skipped on all five. HEAD 7d00d2bb differs only in docs/agentic_websites.md.
 
 The updated Chrome suite additionally requires three delegated reads, no requests on local confirmation and $72 with up-front comparison. Run npm run integration. Scripted responses cover the model boundary only. Tests exercise 45-minute transfer and mismatched workstation format, plus rejection of an irrelevant workstation query for missing certification.
+
+## Public results after the Worker update
+
+[Official finding codes by origin](submission/conformance.json) · December 30, 2026 · application revision abe2d84. The unmodified checker ran against the public HTTPS sites, including the browser phase. All S, M, L, N and F file checks and R1 passed on all five. P1 and P3 ran with scripted inference. P5 passed including the workspace refusal and P6 passed with the checker marker. P4 was informational. P2 skipped live acceptance on all five. Final official verdict was PASS on each site. Flux required a retry. Separate interoperability evidence is necessary for positive delegation.
