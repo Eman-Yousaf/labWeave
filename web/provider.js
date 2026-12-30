@@ -1,4 +1,4 @@
-import {catalog,filterOffers,read,save,base,offer,names,roles} from './catalog.js'
+import {stamp,catalog,filterOffers,read,save,base,offer,names,roles} from './catalog.js'
 const i=SITE
 window.labweaveRead=args=>({ok:true,offers:filterOffers(catalog(),args?.filter)})
 if(location.pathname==='/read.html'){
@@ -22,7 +22,7 @@ if(location.pathname==='/read.html'){
  f.onsubmit=e=>{
   e.preventDefault()
   const row={...Object.fromEntries(new FormData(f)),available:f.elements.available.checked}
-  if(row.start>=row.end||Date.parse(offer(i,row,location.origin).start)<=Date.now()||!row.label.trim())return msg.textContent='Enter a future start, later end and valid label.'
+  if(row.start>=row.end||Date.parse(stamp(row.day,row.start))<=Date.now()||!row.label.trim())return msg.textContent='Enter a future start, later end and valid label.'
   save(i,row);load();if(parent!==window)parent.postMessage('catalog-changed',ORIGINS[0])
  }
  f.querySelector('.ghost').onclick=()=>{save(i,base(i));load();if(parent!==window)parent.postMessage('catalog-changed',ORIGINS[0])}

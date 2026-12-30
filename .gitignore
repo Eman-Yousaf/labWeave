@@ -7,3 +7,6 @@ agent/dist/
 .env.*
 !.env.example
 screenshots/
+
+.wrangler/
+deployments/workers/

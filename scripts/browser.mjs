@@ -49,8 +49,8 @@ async function connect(url){
   if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||expression)
   return r.result.value
  }
- async function wait(expr){
-  for(let i=0;i<160;i++){
+ async function wait(expr,attempts=160){
+  for(let i=0;i<attempts;i++){
    if(await evaluate(expr))return
    await pause(100)
   }
@@ -58,7 +58,7 @@ async function connect(url){
  }
  async function open(index){
   await cmd('Page.navigate',{url:origins[index]+'/'})
-  await wait("location.origin==="+JSON.stringify(origins[index])+" && typeof window.labweaveRead==='function' && !!document.querySelector('#ns-input')")
+  await wait("location.origin==="+JSON.stringify(origins[index])+" && typeof window.labweaveRead==='function' && !!document.querySelector('#ns-input')",600)
  }
  return {cmd,evaluate,wait,open}
 }
@@ -75,7 +75,12 @@ try{
  async function submit(status,allow=true,button='#confirm'){
   await evaluate("document.querySelector('"+button+"').click()")
   await wait('!!document.querySelector("dialog[open]")')
-  await evaluate('document.querySelector("dialog button[value='+(allow?'yes':'no')+']").click()')
+  // Consecutive runs may have identical badges. Wait for the dialog handler first.
+  await evaluate(`new Promise(resolve=>{
+   const dialog=document.querySelector('dialog')
+   dialog.addEventListener('close',()=>resolve(true),{once:true})
+   dialog.querySelector('button[value=${allow?'yes':'no'}]').click()
+  })`)
   await wait("!document.querySelector('dialog[open]') && document.querySelector('#badge').textContent.startsWith('"+status+"') && !document.querySelector('#req').inert")
  }
  async function shot(name,width){
@@ -87,6 +92,22 @@ try{
   writeFileSync(screenshotDir+'/'+name+'.png',Buffer.from((await cmd('Page.captureScreenshot')).data,'base64'))
  }
  await open(0)
+
+ await evaluate("document.querySelector('#confirm').focus()")
+ async function key(key,code){
+  for(const type of ['keyDown','keyUp'])await cmd('Input.dispatchKeyEvent',{type,key,text:key==='Enter'&&type==='keyDown'?String.fromCharCode(13):'',code:key,windowsVirtualKeyCode:code})
+ }
+ await key('Enter',13)
+ await wait("document.querySelector('dialog').open")
+ assert.equal(await evaluate("document.activeElement.value"),'no')
+ await key('Tab',9)
+ assert.equal(await evaluate("document.activeElement.value"),'yes')
+ await key('Escape',27)
+ await wait("document.querySelector('#badge').textContent.includes('denied')")
+ assert.equal(await evaluate("document.activeElement.id"),'confirm')
+ assert.equal(requests.length,0)
+ console.log('PASS: Enter, default deny, Tab, Escape, focus restored, zero peer requests')
+
  await submit('UNKNOWN',false)
  assert.equal(requests.length,0,'Peer traffic before consent')
  for(const decision of ['decline','allow']){

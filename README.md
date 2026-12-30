@@ -4,7 +4,9 @@
 
 A scanner can be available, a technician qualified and a workstation free, yet their combination can still miss a deadline. LabWeave combines time slots across provider sites, checks them independently and narrows the next request when a plan breaks.
 
-**Development testbed.** All four providers are fictional. No reservations or payments occur. The official network builder and file rules ran locally. Browser execution, live inference, public deployment and final conformance remain unverified. See [acceptance evidence](ACCEPTANCE_TESTS.md).
+**Development testbed.** All four providers are fictional. No reservations or payments occur. The official network builder and file rules ran locally. Chrome and the upstream checker passed locally with scripted inference. Live inference remains unverified. See [acceptance evidence](ACCEPTANCE_TESTS.md).
+
+[Open the deployed workspace](https://labweave-workspace-261230-bfa311.labweave.workers.dev/). All five public sites passed the official checker with scripted inference. Planning, repair and evidence replay need no model key.
 
 ## Launch
 
@@ -58,6 +60,6 @@ The [synthetic study](BENCHMARK_RESULTS.md) matched the full oracle in 256/256 c
 - [Runtime and upstream setup](RUNTIME.md) · [Research design](BENCHMARK_PLAN.md) · [Testbed demo](DEMO_SCRIPT.md)
 - [Progress](PROGRESS.md) · [Release checklist](SUBMISSION_CHECKLIST.md)
 
-Set ORIGINS to the five comma-separated HTTPS origins in table order, without paths or trailing slashes. Run `npm run package:sites` and upload each directory listed in dist/targets.json to the root of its own static host. Preserve .well-known, runtime licenses, CORS and JavaScript MIME types. Configure hosts that ignore _headers explicitly. Allow the workspace to frame provider editors and action bridges. Run `npm run browser` and `npm run conformance` with the same ORIGINS, and verify actual model calls and consent under [RUNTIME.md](RUNTIME.md). No hosting API or automated publication is configured.
+Set ORIGINS to the five comma-separated HTTPS origins in table order, without paths or trailing slashes. Run `npm run package:sites` and upload each directory listed in dist/targets.json to the root of its own static host. Preserve .well-known, runtime licenses, CORS and JavaScript MIME types. Configure hosts that ignore _headers explicitly. Allow the workspace to frame provider editors and action bridges. Run `npm run browser` and `npm run conformance` with the same ORIGINS, and verify actual model calls and consent under [RUNTIME.md](RUNTIME.md). For Cloudflare Workers, see the [deployment guide](deployments/README.md).
 
 Original code uses [MIT](LICENSE). Reference artifacts are generated from [Cognizant Agentic Web](https://github.com/cognizant-ai-labs/agentic-web) under Apache 2.0. Each official build carries runtime/LICENSE.txt and NOTICE.txt. The local runtime copy disables loopback key-cookie sharing across ports.
