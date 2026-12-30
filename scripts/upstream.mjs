@@ -5,7 +5,11 @@ import {homedir} from 'node:os'
 
 export const revision=readFileSync(new URL('../upstream.lock',import.meta.url),'utf8').trim()
 export const origins=process.env.ORIGINS?.split(',')??Array.from({length:5},(_,i)=>'http://localhost:'+(8100+i))
-if(origins.length!==5)throw Error('Specify the five comma-separated site origins')
+if(origins.length!==5 || new Set(origins).size!==5)throw Error('Specify five distinct site origins')
+for (const origin of origins) {
+  const url = new URL(origin)
+  if (origin !== url.origin || !(url.protocol==='https:' || (url.protocol==='http:' && ['localhost','127.0.0.1','[::1]'].includes(url.hostname)))) throw Error('Invalid origin')
+}
 const configured=process.env.AGENTIC_WEB
 const candidates=configured?[resolve(configured)]:[
  resolve('.cache/agentic-web'),resolve('../agentic-web'),resolve(homedir(),'.codex-run/upstream-agentic-web')

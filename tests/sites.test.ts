@@ -1,3 +1,4 @@
+import {spawnSync} from 'node:child_process'
 import {handler} from '../scripts/http.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
@@ -27,5 +28,19 @@ for(let port=8100;port<=8104;port++)test('static responses on '+port+' without T
  }else{
   await get('/main.js')
   await get('/index.js')
+ }
+})
+
+test('build and browser scripts reject ambiguous or insecure site origins',()=>{
+ const sites=Array.from({length:5},(_,i)=>'https://site'+i+'.example')
+ function load(config:string[]){
+  return spawnSync(process.execPath,['scripts/upstream.mjs'],{
+   env:{...process.env,ORIGINS:config.join(',')},encoding:'utf8'
+  })
+ }
+ assert.equal(load(sites).status,0)
+ assert.equal(load(sites.slice(1)).status,1)
+ for(const value of [sites[1],sites[0]+'/path','http://remote.example','https://user@site.example']){
+  assert.equal(load([value,...sites.slice(1)]).status,1)
  }
 })

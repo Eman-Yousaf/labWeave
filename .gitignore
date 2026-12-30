@@ -22,3 +22,9 @@ deployments/workers/
 # Local verification output
 /plan.json
 /labweave.json
+
+# Private browser profiles and local configuration
+/chrome-profile/
+/browser-profile/
+/.aws/
+/.codex/

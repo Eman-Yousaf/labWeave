@@ -8,7 +8,7 @@ Serve each listed directory at the root of its own origin. Keep the exact bridge
 
 ## Update the existing Cloudflare deployment
 
-The maintainer script targets the five existing Workers under `labweave.workers.dev` with suffix `261230-bfa311`. With Wrangler authenticated to the project account, run `bash scripts/deploy.sh` from the repository root. Set `WRANGLER_BIN` to select a specific executable. The script builds with the final HTTPS origins, deploys the four providers first and checks each reported URL before continuing.
+The maintainer script targets the five existing Workers under `labweave.workers.dev` with suffix `261230-bfa311`. Use Wrangler 4 from `WRANGLER_BIN`, the project’s `node_modules/.bin`, or `PATH`, in that order. With Wrangler authenticated to the project account, run `bash scripts/deploy.sh` from the repository root. The script builds with the final HTTPS origins, deploys the four providers first and checks each reported URL before continuing.
 
 The [Worker](asset-worker.js) serves static assets with CORS headers. Agent networks run in the visitor's browser. The deployment provisions no database, shared catalog storage or paid add-ons. Request and CPU limits still apply.
 

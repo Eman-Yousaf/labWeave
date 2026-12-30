@@ -11,15 +11,14 @@ if [[ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]]; then
 fi
 
 WRANGLER="${WRANGLER_BIN:-}"
-if [[ -z "$WRANGLER" ]] && command -v wrangler >/dev/null 2>&1; then
-  WRANGLER="$(command -v wrangler)"
+if [[ -z "$WRANGLER" && -x "$ROOT/node_modules/.bin/wrangler" ]]; then
+  WRANGLER="$ROOT/node_modules/.bin/wrangler"
 fi
 if [[ -z "$WRANGLER" ]]; then
-  CACHED="$(find "$HOME/.npm/_npx" -path '*/node_modules/.bin/wrangler' -type l -print -quit 2>/dev/null || true)"
-  if [[ -n "$CACHED" ]]; then WRANGLER="$CACHED"; fi
+  WRANGLER="$(command -v wrangler || true)"
 fi
 if [[ -z "$WRANGLER" ]]; then
-  echo 'Wrangler is unavailable. Install it locally with npm install --save-dev wrangler@4, then rerun.' >&2
+  echo 'Wrangler is unavailable. Install it locally with npm install --no-save wrangler@4, then rerun.' >&2
   exit 1
 fi
 
