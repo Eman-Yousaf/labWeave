@@ -12,7 +12,7 @@ const candidates=configured?[resolve(configured)]:[
 ]
 export const upstream=process.env.LABWEAVE_OFFLINE==='1'?null:candidates.find(dir=>existsSync(dir+'/conformance/check_site.mjs'))
 export function requireUpstream(){
- if(!upstream)throw Error('Set AGENTIC_WEB to the reviewed checkout at '+revision+'. See RUNTIME.md.')
+ if(!upstream)throw Error('Set AGENTIC_WEB to the reviewed checkout at '+revision+'. See docs/runtime.md.')
  const head=execFileSync('git',['-C',upstream,'rev-parse','HEAD'],{encoding:'utf8',stdio:['ignore','pipe','inherit']}).trim()
  if(head!==revision)throw Error('Expected agentic-web '+revision+', found '+head+'. Review upstream and update upstream.lock intentionally.')
  if(execFileSync('git',['-C',upstream,'status','--porcelain','--','skills/agentify-website','conformance'],{encoding:'utf8',stdio:['ignore','pipe','inherit']}).trim())

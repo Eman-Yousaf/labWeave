@@ -1,17 +1,21 @@
-# Cloudflare Workers Static Assets
+# Hosting the five sites
 
-Run `scripts/deploy.sh` from the project root in the Ubuntu terminal where Wrangler is already authenticated. It uses the pinned agentic-web checkout and cached or installed Wrangler CLI. It does not inspect authentication files, print account identity, ask for a paid plan, or change billing settings.
+## Build for your own origins
 
-The script updates the five existing Workers with `workers_dev: true`, an `ASSETS` binding and one shared static-only Worker wrapper. The wrapper adds wildcard CORS response headers required by cross-origin browser network and bridge reads. It serves generated static files only. Agent networks continue to execute in the visitor's browser through the reference runtime.
+Use the [pinned runtime](../docs/runtime.md). Set `ORIGINS` to five distinct HTTPS origins in workspace, Forma, Relay, Vector and Flux order, separated by commas without paths or trailing slashes. Run `npm run package:sites`. This builds the sites, checks their files and writes the origin-to-directory mapping to `dist/targets.json`.
 
-The script pins 261230-bfa311 and labweave.workers.dev. It never uploads temporary origins. The script uses it to rebuild peer links with exact HTTPS origins, packages all five directories, deploys providers before the workspace, checks deployed manifests and CORS, runs the real browser delegation suite with scripted inference, then runs the official checker once per site. Without a configured workers.dev subdomain, deployment stops with dashboard setup instructions.
+Serve each listed directory at the root of its own origin. Keep the exact bridge paths, including the HTML filename. Serve JavaScript modules with the correct MIME type, allow cross-origin reads of public assets and allow the workspace to frame the provider bridges and editors. Preserve license files, notices and the `.well-known` directory. Publish the providers before the workspace.
 
-Build and runtime logs stay in the ignored `.codex-run` directory. Each deployment must report its expected URL before the next begins. `WRANGLER_BIN` can select a CLI executable if the cached binary is not on PATH. `AGENTIC_WEB` can select the pinned upstream checkout.
+## Update the existing Cloudflare deployment
 
-Workers Free has request and CPU limits. This deployment creates no D1, KV, R2, Durable Objects, queues, paid add-ons or custom domains. The testbed's browser-local catalogs remain local to each visitor and provider origin.
+The maintainer script targets the five existing Workers under `labweave.workers.dev` with suffix `261230-bfa311`. With Wrangler authenticated to the project account, run `bash scripts/deploy.sh` from the repository root. Set `WRANGLER_BIN` to select a specific executable. The script builds with the final HTTPS origins, deploys the four providers first and checks each reported URL before continuing.
 
-After Wrangler reports all five URLs, retry HTTPS, CORS, Chrome and official checks without another deployment using `bash scripts/verify-live.sh`. It reads the generated `.codex-run/live-origins.txt`. If a localhost build has replaced dist, first restore the public build with `ORIGINS="$(cat .codex-run/live-origins.txt)" npm run package:sites`.
+The [Worker](asset-worker.js) serves static assets with CORS headers. Agent networks run in the visitor's browser. The deployment provisions no database, shared catalog storage or paid add-ons. Request and CPU limits still apply.
 
-For an independent public retest, run Public browser interoperability in GitHub Actions. It uses a clean Chrome profile and scripted inference on the five HTTPS sites. Download public-browser for pictures. This workflow does not deploy or use secrets. To diagnose QUIC failures locally prepend LABWEAVE_HTTP2=1 to the browser command.
+## Verify without publishing
 
-To retain only finding codes from a completed five-site checker log, set ORIGINS as above and run `node scripts/check-report.mjs path/to/log`. This only summarizes a run. Keep the original transcripts private.
+See the [public checks](../docs/validation.md#repeat-public-checks-without-deployment) for a fresh checkout. After a deployment, `bash scripts/verify-live.sh` can reuse the saved origins from `.codex-run/live-origins.txt`. If a local build replaced `dist/`, first restore the public build with `ORIGINS="$(cat .codex-run/live-origins.txt)" npm run package:sites`.
+
+The **Public browser interoperability** workflow runs Chrome with scripted inference against the existing public sites. Its `public-browser` artifact contains screenshots. For local QUIC diagnostics, set `LABWEAVE_HTTP2=1` when running the browser suite.
+
+To extract finding codes from a completed five-site `npm run conformance` log, export the matching `ORIGINS` and run `node scripts/check-report.mjs path/to/log`. Keep full transcripts and Wrangler logs private.

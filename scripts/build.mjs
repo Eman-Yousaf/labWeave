@@ -19,7 +19,7 @@ for(const [i,origin] of origins.entries()){
  if(upstream){
   put('NOTICE.txt','Agentic Web reference browser runtime · Cognizant AI Lab\nhttps://github.com/cognizant-ai-labs/agentic-web/tree/'+revision+'\nApache 2.0. See runtime/LICENSE.txt. LabWeave disables localhost BYOK cookie sharing in runtime/byok.js.\n')
  }
- const globals='const OFFICIAL='+Boolean(upstream)+', SITE='+i+', ORIGINS='+JSON.stringify(origins)+', METRICS='+JSON.stringify(metrics)+', GUIDE='+JSON.stringify(read('SDK.md'))+';'
+ const globals='const OFFICIAL='+Boolean(upstream)+', SITE='+i+', ORIGINS='+JSON.stringify(origins)+', METRICS='+JSON.stringify(metrics)+', GUIDE='+JSON.stringify(read('docs/sdk.md'))+';'
  const entry=i?'provider.js':'main.js'
  const html='<!doctype html><html lang=en><head>'+head+'<style>'+css+'</style></head><body><header><b><i></i>LabWeave</b>'+(i?'Provider testbed':'<nav><a href="#providers">Providers</a><a href="#evidence">Evidence</a><a href="#research">Research</a><a href="#developer">SDK</a><a href="#assistant">Assistant</a></nav>')+'</header><main>'+(i?'':read('web/workspace.html'))+'</main><section id="assistant"></section>'
  const sources={}

@@ -56,9 +56,9 @@ function losses(objective:string){
  const worse=cohort.filter(r=>Number(r.gap)>0).sort((a,b)=>Number(b.gap)-Number(a.gap))
  return worse.length+'/'+cohort.length+' worse, largest gap '+(worse[0]?.gap??0)+' '+(objective==='cost'?'cents':'minutes')+' (seed '+(worse[0]?.seed??'none')+')'
 }
-writeFileSync('BENCHMARK_RESULTS.md',`# Synthetic catalog evaluation
+writeFileSync('benchmarks/results.md',`# Synthetic catalog evaluation
 
-Node ${process.version}, seeds 1–256. Reproduce with node benchmarks/run.ts. See [raw results](benchmarks/results.json) and [design](BENCHMARK_PLAN.md).
+Node ${process.version}, seeds 1–256. Reproduce with node benchmarks/run.ts. See [raw results](results.json) and [design](README.md).
 
 Full retrieval agreed with the independent oracle on ${summary.agreement}/256 outcomes including tie-breaking. The oracle found ${summary.feasible} feasible tasks.
 

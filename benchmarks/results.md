@@ -1,6 +1,6 @@
 # Synthetic catalog evaluation
 
-Node v26.15.1, seeds 1–256. Reproduce with node benchmarks/run.ts. See [raw results](benchmarks/results.json) and [design](BENCHMARK_PLAN.md).
+Node v26.15.1, seeds 1–256. Reproduce with node benchmarks/run.ts. See [raw results](results.json) and [design](README.md).
 
 Full retrieval agreed with the independent oracle on 256/256 outcomes including tie-breaking. The oracle found 167 feasible tasks.
 

@@ -5,13 +5,7 @@ set -Eeuo pipefail
 umask 077
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
-UPSTREAM="${AGENTIC_WEB:-$HOME/.codex-run/upstream-agentic-web}"
-if [[ ! -f "$UPSTREAM/conformance/check_site.mjs" ]]; then
-  printf 'Pinned official checkout missing at %s\n' "$UPSTREAM" >&2
-  printf 'Set AGENTIC_WEB to the checkout at commit %s\n' "$(cat upstream.lock)" >&2
-  exit 1
-fi
-AGENTIC_WEB="$UPSTREAM" node -e "import('./scripts/upstream.mjs').then(m=>m.requireUpstream())"
+UPSTREAM="$(node --input-type=module -e "import {requireUpstream} from './scripts/upstream.mjs'; console.log(requireUpstream())")"
 if [[ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]]; then
   echo 'CLOUDFLARE_ACCOUNT_ID is intentionally unused. Select an account through Wrangler authentication.'
 fi
@@ -46,8 +40,7 @@ run_wrangler() {
 }
 
 # Verify the user's existing Wrangler login without printing account identity.
-AUTH_OUT="$(run_wrangler whoami 2>&1)" || {
-  printf '%s\n' "$AUTH_OUT" | sed -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/[email redacted]/g; s/([Aa]ccount [Ii][Dd])[^[:space:]]*/\1 [redacted]/g; s/(Bearer )[A-Za-z0-9._-]+/\1[redacted]/g' >&2
+run_wrangler whoami >/dev/null 2>&1 || {
   echo 'Wrangler could not verify the existing session because the Cloudflare API request failed. This does not establish that login is invalid. Rerun from the authenticated Ubuntu terminal with network access; do not expose or copy OAuth credentials.' >&2
   exit 1
 }

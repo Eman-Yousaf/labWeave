@@ -2,8 +2,9 @@
 set -Eeuo pipefail
 cd "$(dirname -- "${BASH_SOURCE[0]}")/.."
 umask 077
-UPSTREAM="${AGENTIC_WEB:-$HOME/.codex-run/upstream-agentic-web}"
-ORIGINS="$(cat .codex-run/live-origins.txt)"
+UPSTREAM="$(node --input-type=module -e "import {requireUpstream} from './scripts/upstream.mjs'; console.log(requireUpstream())")"
+mkdir -p .codex-run
+ORIGINS="${ORIGINS:-$(cat .codex-run/live-origins.txt)}"
 if [[ ! "$ORIGINS" =~ ^https://[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev(,https://[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev){4}$ ]]; then
   echo 'Expected five workers.dev origins from deploy.sh' >&2
   exit 1

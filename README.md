@@ -1,82 +1,122 @@
 # LabWeave
 
-**Independent agents. One feasible plan. Every constraint checked.**
+LabWeave finds compatible lab sessions across independent provider websites. It runs in the browser and produces a JSON record that another person can check offline.
 
-A scanner can be available, a technician qualified and a workstation free, yet their combination can still miss a deadline. LabWeave combines time slots across provider sites, checks them independently and narrows the next request when a plan breaks.
+A 3D scanner, a qualified technician and a workstation can all be available while the combined job is impossible. The technician may leave before the scan ends, or the workstation may start too soon for the file transfer. LabWeave checks the combination and can request a replacement workstation while keeping the scan and supervision unchanged.
 
-**Development testbed.** All four providers are fictional. No reservations or payments occur. The official network builder and file rules ran locally. Chrome and the upstream checker passed locally with scripted inference. Live inference remains unverified. See [acceptance evidence](ACCEPTANCE_TESTS.md).
+**[Open the live workspace](https://labweave-workspace-261230-bfa311.labweave.workers.dev/)** · [Provider integration](docs/sdk.md) · [Validation](docs/validation.md) · [Benchmarks](benchmarks/results.md)
 
-[Open the deployed workspace](https://labweave-workspace-261230-bfa311.labweave.workers.dev/). All five public sites passed the official checker with scripted inference. Planning, repair and evidence replay need no model key.
+![Verified scan, supervision and processing sessions on a UTC timeline](docs/images/desktop.png)
 
-## Launch
+## Try a repair
 
-Use Node 26, npm, Git and Chrome. No app packages are needed. Use the [pinned checkout instructions](RUNTIME.md) for a new machine. The build auto-detects .cache/agentic-web, ../agentic-web or ~/.codex-run/upstream-agentic-web, or accepts AGENTIC_WEB. Keep the checkout clean.
+The public sites are fictional research testbeds. The planner works without an API key. No booking or payment occurs.
+
+1. Keep the default $80 budget, 30-minute transfer and 14:00 UTC deadline. Choose **Confirm & review access** and approve the three catalog reads. With the sample offers, the plan costs $80 and finishes at 12:30 UTC.
+2. Reduce the budget to $75 and confirm again. The scanner and technician cost $50 together, leaving $25 for processing. Vector costs $30.
+3. Review the targeted request to Flux. Its $22 workstation brings the total to $72 and moves completion to 13:00 UTC.
+4. Download the certificate and open it under **Evidence** to replay the checks. To compare all four catalogs from the start, select **Compare both workstations up front**.
+
+You can also change Vector's price to $40 under **Providers** and revalidate the original $80 plan. Restore the sample afterward. These screenshots show that price change.
+
+| Budget conflict | Verified replacement |
+|---|---|
+| ![Vector's new price puts the plan $10 over budget](docs/images/conflict.png) | ![Flux replaces Vector while the original deadline and budget remain fixed](docs/images/repaired.png) |
+
+[Mobile view](docs/images/mobile.png)
+
+## How it works
+
+```mermaid
+flowchart TD
+  A[Requirements form] --> C[Visitor confirms requirements]
+  B[Optional agent draft] --> C
+  C --> D[Review access to each provider]
+  D --> E[Browser runtime and provider action bridges]
+  E --> F[Validate structured offers and origins]
+  F --> G[Bounded search]
+  G -->|Feasible assignment| H[Independent verifier]
+  H --> I[Timeline and portable certificate]
+  G -->|Eligible conflict| J[Derive workstation filter]
+  J -->|Request approval for Flux| D
+  G -->|Incomplete search without a plan| K[Unknown]
+```
+
+The workspace and four providers run on separate origins. The optional assistant can propose requirements and delegate catalog reads through the pinned Agentic Web runtime. A visitor can confirm the three primary agent receipts locally. The direct planner uses the same provider bridges with its own consent prompt. Only validated structured offers enter the solver.
+
+The TypeScript engine minimizes cost or completion time over the retrieved slots. It checks coverage, qualifications, format, transfer time, budget and deadline. A separate verifier recomputes assignment membership and constraints. A limited search can return a verified plan without establishing optimality.
+
+The front end uses HTML, CSS and JavaScript modules. Node.js builds the static sites, runs the tests and provides the offline verifier. Chrome integration tests use the DevTools Protocol. The hosted testbeds use Cloudflare Workers Static Assets.
+
+## Run locally
+
+Use Node.js 26 or later, npm and Git. Run these commands in a POSIX shell.
 
 ```sh
+git clone https://github.com/Eman-Yousaf/labWeave.git
+cd labWeave
 npm ci
 npm start
 ```
 
-Open [LabWeave](http://localhost:8100) using the exact hostname. The workspace and providers must use the same configured URLs. Local servers bind to loopback only.
+Open [localhost:8100](http://localhost:8100). The server also starts Forma, Relay, Vector and Flux on ports 8101–8104. Without the upstream checkout this serves a deterministic preview. For a standalone sample, run `npm run offline` and open `dist/offline.html`.
 
-|Port|Test site|Responsibility|
-|---|---|---|
-|8100|LabWeave|Confirm requirements, solve, verify and export|
-|8101|Forma|Provide a fixed 3D scanning session|
-|8102|Relay|Provide qualified supervision for the entire scan|
-|8103|Vector|Process the scan output|
-|8104|Flux|Answer a filtered workstation request|
-
-### Try a price change
-
-1. Confirm the sample fields, review the named origins and allow the catalog reads. The seed costs $80 and finishes at 12:30 UTC. Expand each interval for provenance.
-2. In **Providers**, open Vector, raise the price from $30 to $40 and save. Return to the planner and revalidate. The cheapest combination now exceeds budget by $10.
-3. Review the targeted request for an OBJ workstation costing at most $30. Approve Flux. The testbed has a $72 combination that finishes at 13:00. A $71 budget rules out both combinations.
-4. Download a certificate and check it under **Evidence** or with `node engine/cli.ts path/to/labweave.json`. The CLI exits 0 for valid and unexpired, 2 for valid but expired and 1 for rejected input.
-
-Use a clean browser or **Restore sample** at each provider to reset expired or edited data. State is browser-local. Use the embedded directory editor when a browser partitions third-party storage. Each session expires by its start or after 24 hours, whichever comes first.
-
-The **Assistant** uses the official browser runtime with a visitor-configured model. It can ask a provider about prices or propose a requirements draft. The model provider receives prompts and the page data the assistant reads. Never paste a credential into chat. The visitor must apply the proposal, confirm requirements and authorize catalog access. The planner reads structured action receipts, independently of any assistant prose. Planning and evidence replay need no key.
-
-**Offline rehearsal** is available in dist/offline.html after a build. Without the upstream checkout, use `npm run offline` to create a labeled data-only preview. Its local samples, narrow request template and price editor cannot demonstrate networking or AI.
-
-## Verify
-
-With ports 8100–8104 free and the official checkout available, run `npm run integration`. This builds, runs Node tests and upstream file rules, starts the five sites, exercises Chrome and calls the full official checker for each site. The Chrome suite uses a fresh profile, scripted model replies and real site requests. It saves screenshots to screenshots/ on successful capture.
-
-|Command|Scope|
-|---|---|
-|npm test|Build plus Node tests, including scripted reference-engine turns when available|
-|npm run review:files|Upstream SiteCheck on local response fixtures only|
-|npm run browser|Chrome against the running sites|
-|npm run conformance|Official checker against the configured running origins|
-|npm run benchmark|Rebuild seeded raw results and research report|
-
-The [synthetic study](BENCHMARK_RESULTS.md) matched the full oracle in 256/256 cases. Guided retrieval found all 167 feasible cases with 1,177 simulated reads versus 1,536 for full retrieval. It missed the best primary objective in 55 cases. The benchmark has six catalogs. The interactive testbed has four and one alternative read. Live trials remain at zero.
-
-## Develop and deploy
-
-- [Architecture and data flow](ARCHITECTURE.md) · [Contracts and trust](PROTOCOL.md) · [Integration guide](SDK.md)
-- [Runtime and upstream setup](RUNTIME.md) · [Research design](BENCHMARK_PLAN.md) · [Testbed demo](DEMO_SCRIPT.md)
-- [Progress](PROGRESS.md) · [Release checklist](SUBMISSION_CHECKLIST.md)
-
-Set ORIGINS to the five comma-separated HTTPS origins in table order, without paths or trailing slashes. Run `npm run package:sites` and upload each directory listed in dist/targets.json to the root of its own static host. Preserve .well-known, runtime licenses, CORS and JavaScript MIME types. Configure hosts that ignore _headers explicitly. Allow the workspace to frame provider editors and action bridges. Run `npm run browser` and `npm run conformance` with the same ORIGINS, and verify actual model calls and consent under [RUNTIME.md](RUNTIME.md). For Cloudflare Workers, see the [deployment guide](deployments/README.md).
-
-Original code uses [MIT](LICENSE). Reference artifacts are generated from [Cognizant Agentic Web](https://github.com/cognizant-ai-labs/agentic-web) under Apache 2.0. Each official build carries runtime/LICENSE.txt and NOTICE.txt. The local runtime copy disables loopback key-cookie sharing across ports.
-
-## Two ways to collect evidence
-
-Try $80 with the default slots, then change the budget to $75. Approve the narrower Flux request. For a scheduling conflict, use $80 and 45 minutes of transfer. Select **Compare both workstations up front** to see how the objective changes the choice. The lowest cost is $72 and the earliest finish costs $80 with unedited samples.
-
-With a configured model, ask the assistant for a draft, review it and ask for unfiltered offers from Forma, Relay and Vector. Review each contact. Once all three bridge responses arrive, confirm the agent reads in Requirements. This consumes the receipts locally. Refusals and incomplete reads never authorize a new request. Chat text has no evidentiary role. Chrome exercises this path with scripted inference. Live model performance is unknown.
-
-## Add a compatible staff provider locally
-
-Run the [standalone SDK example](examples/onboard.ts) with Node 26. It introduces a new fictional Laser-L3 supervisor after a qualification conflict and verifies a $79 replacement. No web peer permissions change.
+For the full browser runtime, stop the server and install the pinned source checkout from the LabWeave root. Skip the clone if you already have the checkout.
 
 ```sh
-node examples/onboard.ts > /tmp/labweave-plan.json
-node engine/cli.ts /tmp/labweave-plan.json
+git clone https://github.com/cognizant-ai-labs/agentic-web .cache/agentic-web
+git -C .cache/agentic-web checkout --detach "$(cat upstream.lock)"
+npm start
 ```
 
-[Post-deployment checker findings](submission/conformance.json) · [Public Chrome interoperability](https://github.com/Eman-Yousaf/labWeave/actions/runs/52720194152) · [Budget conflict](submission/conflict.png) · [Repaired plan](submission/repaired.png) · [Mobile view](submission/mobile.png)
+An existing checkout can also be selected with `AGENTIC_WEB`. Use **AI model settings** in the browser for optional inference. Model requests may incur charges. See [runtime setup and consent](docs/runtime.md).
+
+## Check a plan or integrate a provider
+
+```sh
+node engine/cli.ts labweave.json
+```
+
+The CLI exits with 0 for valid and fresh evidence, 1 for invalid input and 2 for a valid but expired snapshot. It requires no provider connection.
+
+The [SDK example](examples/onboard.ts) adds a fictional technician with a required qualification and exports a verified $79 plan.
+
+```sh
+node examples/onboard.ts > plan.json
+node engine/cli.ts plan.json
+```
+
+For a web integration, configure a provider origin at build time, expose the read-only `read_snapshot` action to the workspace and validate each offer against its expected origin and role. The current site bundle has four provider slots. The [SDK guide](docs/sdk.md) explains replacing Flux. The [protocol](docs/PROTOCOL.md) defines the offer, search and certificate formats.
+
+## Test and reproduce
+
+| Command | Coverage |
+|---|---|
+| `npm test` | Build, agent wiring, solver, verifier, provider and workflow tests. Runtime tests require the pinned checkout. |
+| `npm run build` | Generate the five site roots and offline sample in `dist/`. |
+| `npm run integration` | With the pinned checkout, Bash, Chrome and ports 8100–8104 free, run tests, start the sites, exercise Chrome and run the upstream checker. |
+| `npm run benchmark` | Regenerate the [raw rows](benchmarks/results.json) and [report](benchmarks/results.md). Timings vary. |
+
+### Synthetic evaluation
+
+The [benchmark](benchmarks/README.md) generates 256 seeded tasks with six catalogs of two slots each. Full retrieval matched independent exhaustive enumeration on all 256 tasks. Both policies found all 167 feasible cases.
+
+| Retrieval policy | Logical reads | Feasible plans | Worse primary objective than full retrieval |
+|---|---:|---:|---:|
+| Full | 1,536 | 167 | — |
+| Conflict-guided | 1,177 | 167 | 55 |
+
+Guided retrieval repaired 111 of 200 initial failures. It stopped at feasibility, which saved 359 simulated reads and sometimes missed cheaper or earlier plans. The browser demo has four catalogs and one alternative. The benchmark measures in-memory retrieval decisions. It excludes network latency and model performance.
+
+## Trust boundaries and limitations
+
+- The supported workflow requires one fixed scan, one covering technician and one compatible workstation. Feasibility and optimality apply only to the supplied snapshot. Denied or failed reads can leave the result unknown.
+- Catalog edits stay in browser storage. Storage partitioning can separate an embedded provider from its standalone tab. Prefer the workspace editor and revalidate after edits.
+- A certificate checks consistency against supplied evidence. Its digest cannot authenticate providers, guarantee current availability or reserve resources.
+- Model providers receive messages and data used in agent turns. Keep credentials out of chat, source control and logs. The [validation record](docs/validation.md) distinguishes scripted browser tests from live inference.
+
+## Project layout and license
+
+See [architecture](docs/architecture.md) and [deployment](deployments/README.md). The solver and verifier live in `engine/`, browser UI and discovery in `web/`, runtime adapters in `agent/`, and build and verification commands in `scripts/`.
+
+LabWeave is [MIT licensed](LICENSE). Full builds include the [Cognizant Agentic Web reference runtime](https://github.com/cognizant-ai-labs/agentic-web) under Apache 2.0. Each site includes the upstream license and a notice describing the local change that disables cookie sharing between localhost ports.

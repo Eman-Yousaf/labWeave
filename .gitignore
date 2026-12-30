@@ -6,7 +6,19 @@ agent/dist/
 .cache/
 .env.*
 !.env.example
-screenshots/
+/screenshots/
 
 .wrangler/
 deployments/workers/
+*.log
+*.pem
+*.key
+*.p12
+.dev.vars
+.dev.vars.*
+.local/
+.DS_Store
+
+# Local verification output
+/plan.json
+/labweave.json

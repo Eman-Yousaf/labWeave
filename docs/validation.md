@@ -1,0 +1,42 @@
+# Validation and reproduction
+
+## Public sites
+
+On December 30, 2026, the [pinned checker](https://github.com/cognizant-ai-labs/agentic-web/tree/b747a436d67a61ba09849e582977e732480575fd/conformance) returned Stage 1 PASS on each HTTPS origin. The [finding codes](conformance.json) include the upstream revision and the result for each check.
+
+| Site | Catalog role | Result |
+|---|---|---|
+| [Workspace](https://labweave-workspace-261230-bfa311.labweave.workers.dev/) | Coordinator | PASS |
+| [Forma](https://labweave-forma-261230-bfa311.labweave.workers.dev/) | Scanner | PASS |
+| [Relay](https://labweave-relay-261230-bfa311.labweave.workers.dev/) | Supervision | PASS |
+| [Vector](https://labweave-vector-261230-bfa311.labweave.workers.dev/) | Processing | PASS |
+| [Flux](https://labweave-flux-261230-bfa311.labweave.workers.dev/) | Alternative processing | PASS |
+
+All file and runtime checks passed. The page tests used scripted model responses for network execution and grounded actions. The workspace prompted before partner contact and honored refusal. Providers have no partners. The checker's stand-in key went only to the model router. No action was marked irreversible. **Real model acceptance (P2) was skipped** because no Otari key was configured. No live-model benchmark results are available.
+
+A separate [Chrome interoperability suite](https://github.com/Eman-Yousaf/labWeave/actions/runs/52720194152) also passed on the public sites. A repeat run during repository cleanup passed with a fresh browser profile. It used real provider frames and action bridges with scripted inference. It covered keyboard and emulated touch denial, approved reads from three networks, local receipt confirmation, a provider edit, version invalidation, Flux-only budget, transfer and format repairs, certificate download and replay, tamper rejection and a blocked provider. Earlier runs experienced intermittent network timeouts. Mobile emulation does not establish physical device coverage.
+
+## Clean checkout results
+
+On December 30, 2026, a clean export with Node.js 26.15.1 and the pinned runtime passed all 38 tests, the build, five local file reviews and the Chrome workflow. The offline preview passed 29 tests and skipped nine runtime-dependent tests. The SDK example produced a $79 certificate that the offline CLI accepted. All 256 benchmark rows matched the published data after excluding the two timing fields.
+
+All five local sites received Stage 1 PASS with the expected localhost HTTP warnings. Vector also reported a P2 warning after three visits without a request. A separate retest returned PASS with the usual no-key skip. Neither run established live model acceptance. Strict type checking of the engine passed with TypeScript 5.9.3.
+
+## Reproduce locally
+
+From the repository root, install the [pinned runtime](runtime.md). Use Node.js 26, Bash and Chrome. Set `CHROME` to an executable path if `google-chrome` is unavailable. Leave ORIGINS and LABWEAVE_OFFLINE unset. Run `npm run integration` with ports 8100–8104 free. The command builds and tests the project, reviews file rules, starts five loopback servers, runs Chrome and invokes the official checker on each site with `--local-site`. Chrome saves captures under `screenshots/`.
+
+The [solver tests](../tests/engine.test.ts) include 1,024 seeded subset and tie comparisons in addition to the [256-task benchmark](../benchmarks/results.md). Run `npm run benchmark` to regenerate the report. Compare rows excluding `fullMs` and `guidedMs`, which depend on machine load. The [provider example](../examples/onboard.ts) emits a certificate suitable for independent CLI replay.
+
+## Repeat public checks without deployment
+
+Run from the repository root with the same pinned checkout. This builds static assets locally and reads the existing public sites. It requires no Cloudflare session.
+
+```sh
+(
+  export ORIGINS=https://labweave-workspace-261230-bfa311.labweave.workers.dev,https://labweave-forma-261230-bfa311.labweave.workers.dev,https://labweave-relay-261230-bfa311.labweave.workers.dev,https://labweave-vector-261230-bfa311.labweave.workers.dev,https://labweave-flux-261230-bfa311.labweave.workers.dev
+  npm run package:sites && bash scripts/verify-live.sh
+)
+```
+
+For one site, run `node conformance/check_site.mjs <public-site-url>` in the upstream checkout. Use the [runtime instructions](runtime.md) for optional live acceptance. Keep credentials and transcripts private.

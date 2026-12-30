@@ -6,13 +6,10 @@ import {existsSync,readFileSync} from 'node:fs'
 import {registerHooks} from 'node:module'
 import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
-import {homedir} from 'node:os'
 
 const dir=resolve(import.meta.dirname,'../dist')
-const upstream=process.env.AGENTIC_WEB || resolve(homedir(),'.codex-run/upstream-agentic-web')
-const runtime=[dir+'/8100/runtime',resolve(upstream,'skills/agentify-website/runtime')]
-  .find(path=>existsSync(path+'/engine.js'))
-const skip=!runtime||!existsSync(dir+'/8100/runtime/engine.js')?'Build sites with the official runtime to enable this test':false
+const runtime=dir+'/8100/runtime'
+const skip=existsSync(runtime+'/engine.js')?false:'Build sites with the official runtime to enable this test'
 const root=dir+'/8100/'
 const providers=['Forma','Relay','Vector','Flux']
 

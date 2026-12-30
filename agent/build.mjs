@@ -86,7 +86,7 @@ for (const [i,brand] of names.entries()) {
     delete source.commondefs
     for (const a of agentTools) source.tools.push({name:'website_'+a,toolbox:'website_'+a})
     write(name+'.network.json',source)
-    write('site.js',`document.querySelector('#assistant').textContent = 'Offline build · Model assistant unavailable. See RUNTIME.md for setup.'`)
+    write('site.js',`document.querySelector('#assistant').textContent = 'Offline build · Model assistant unavailable. See docs/runtime.md for setup.'`)
     continue
   }
   cpSync(skill+'/runtime',dir+'/runtime',{recursive:true})

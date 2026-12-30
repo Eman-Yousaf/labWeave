@@ -2,7 +2,7 @@
 
 LabWeave targets [MVP Profile 0.3](https://github.com/cognizant-ai-labs/agentic-web/blob/b747a436d67a61ba09849e582977e732480575fd/docs/worldwide_agentic_web_mvp_spec.md). The [reference runtime and builder](https://github.com/cognizant-ai-labs/agentic-web/tree/b747a436d67a61ba09849e582977e732480575fd/skills/agentify-website) and [checker](https://github.com/cognizant-ai-labs/agentic-web/tree/b747a436d67a61ba09849e582977e732480575fd/conformance) are pinned together at the revision in `upstream.lock`. Local builds without a checkout serve network previews only. Set `LABWEAVE_OFFLINE=1` to explicitly select that mode.
 
-The official builder and its `--check` mode ran successfully for all five networks. The local URL notices require replacing all origins before hosting. The remaining builder warning about CRUSE is intentional. The planner owns the requirement fields and verification display, so assistant replies use prose without model-generated forms. These build checks do not establish browser conformance. See ACCEPTANCE_TESTS.md for release evidence.
+The official builder and its `--check` mode ran successfully for all five networks. The local URL notices require replacing all origins before hosting. The remaining builder warning about CRUSE is intentional. The planner owns the requirement fields and verification display, so assistant replies use prose without model-generated forms. These build checks do not establish browser conformance. See [validation](validation.md) for release evidence.
 
 ## Data and consent
 
