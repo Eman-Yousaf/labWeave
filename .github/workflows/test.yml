@@ -21,6 +21,10 @@ jobs:
           node-version: 26
       - run: npm ci
       - run: npm run benchmark
+      - name: Replay independent provider example
+        run: |
+          node examples/onboard.ts > "$RUNNER_TEMP/plan.json"
+          node engine/cli.ts "$RUNNER_TEMP/plan.json"
       - run: npm run integration
       - uses: actions/upload-artifact@v4
         if: always()

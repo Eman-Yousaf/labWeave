@@ -56,3 +56,8 @@ No production architecture fallback or solver changes were made. Do not mark bro
 - Rechecked the five deployed roots with the pinned official checker. All five Stage 1 results passed. See ACCEPTANCE_TESTS.md. No Otari key or live trials. A concurrent browser run used a newer harness against an older deployment and failed. The baseline harness then hit a Chrome startup timeout with TLS errors.
 - Added explicit confirmation of grounded agent receipts, optional up-front comparison, workstation differences and sample rollover. Preserved the fixed three-role solver. Fixed deployment names and removed the temporary invalid-origin workspace upload.
 - Local npm test 37/37, build and Chrome passed. Synthetic benchmark 256/256, with 38 cost and 17 finish regressions. Reviewed desktop and 390px screenshots. Physical devices, model routing with real credentials and refreshed public verification remain open.
+
+## December 30 · SDK and oracle
+- Tested a standalone qualification repair with a new synthetic supervisor and replayed the $79 certificate using engine/cli.ts. Added the example to CI. No extra public origin or runtime permission.
+- Corrected the independent oracle's separator for prefix IDs. Added 1,024 deterministic subset and tie comparisons beyond the 256 benchmark seeds. In an isolated checkout of the updated files, npm test passed 38/38, npm run build succeeded and npm run benchmark reproduced every non-timing row. Kept the recorded timings from the previous run.
+- Updated private baseline logging and failure classification. Syntax checked, no model requests. First GitHub milestone verified at abe2d847c5cb520ad798423dc1b41f6a2cb17f64.

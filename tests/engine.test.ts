@@ -128,3 +128,20 @@ test('budget and qualification can conflict jointly even though each is satisfia
   const plan=solve({...base,budget:7500},offers)
   assert.deepEqual(plan.conflicts,['budget','qualification'])
 })
+
+test('prefix ties and shuffled subsets agree with exhaustive tuple ordering',async()=>{
+ const {scenario,oracle}=await import('../benchmarks/scenarios.ts')
+ const input=fixture()
+ const variants=[...input,{...input[0],offerId:'scan2'}].reverse()
+ assert.equal(oracle(base,variants).selected[0].offerId,'scan')
+ assert.deepEqual(solve(base,variants).selected,oracle(base,variants).selected)
+ for(let seed=257;seed<=1280;seed++){
+  const {req,catalogs}=scenario(seed)
+  const rows=catalogs.flat().filter((_,i)=>(seed+i)%5!==0).reverse()
+  if(seed%3===0)for(const row of rows)row.amountMinor=0
+  const expected=oracle(req,rows)
+  const actual=solve(req,rows)
+  assert.equal(actual.status,expected?'VERIFIED':'INFEASIBLE','seed '+seed)
+  assert.deepEqual(actual.selected,expected?.selected??[],'seed '+seed)
+ }
+})

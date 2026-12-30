@@ -53,7 +53,7 @@ export function oracle(req:Requirements, all:Offer[]) {
     if(Date.parse(m.start)-Date.parse(s.end)<60000*req.buffer || s.format!==m.format)continue
     if(cost>req.budget || finish>req.deadline)continue
     const selected=[s,t,m]
-    solutions.push({cost,finish,selected,key:selected.map(o=>o.providerOrigin+'/'+o.offerId).join('|')})
+    solutions.push({cost,finish,selected,key:selected.map(o=>o.providerOrigin+'/'+o.offerId).join('\u0000')})
   }
   return solutions.sort((a,b)=>{
     const cost=a.cost-b.cost, time=Date.parse(a.finish)-Date.parse(b.finish)

@@ -12,3 +12,5 @@ Use 256 synthetic instances, individually seeded 1 through 256. Each has three p
 * Run `node --test tests/engine.test.ts` for boundary cases and `node benchmarks/run.ts` to regenerate the raw results and report. Compare counts rather than timings across runs.
 
 Optional baseline A harness in benchmarks/live.ts uses three specialist calls plus one coordinator per seed. It gives the coordinator raw offers as well as specialist advice. Supply OTARI_API_KEY only via the process environment on an authorized machine. The command `node benchmarks/live.ts 1 --allow-paid` can incur charges. Replace 1 with up to 30 after reviewing cost. Output stays in .codex-run. Count malformed answers and transport errors separately. No such trials were executed here. Endpoint compatibility remains to be verified.
+
+Each private trial row includes UTC start, provider, request settings, returned text, call count, token count when reported, elapsed time and failure stage. Never commit the trial log. Malformed coordinator outputs count as failures. Transport and provider payload errors stop further calls.
