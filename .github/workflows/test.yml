@@ -20,7 +20,7 @@ jobs:
         with:
           node-version: 26
       - run: npm ci
-      - run: npm run benchmark
+      - run: npm run benchmark -- --check
       - name: Replay independent provider example
         run: |
           node examples/onboard.ts > "$RUNNER_TEMP/plan.json"

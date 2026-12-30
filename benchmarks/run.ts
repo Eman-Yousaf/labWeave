@@ -1,4 +1,5 @@
-import {writeFileSync} from 'node:fs'
+import assert from 'node:assert/strict'
+import {readFileSync,writeFileSync} from 'node:fs'
 import {scenario,oracle,roles} from './scenarios.ts'
 import {solve} from '../engine/index.ts'
 
@@ -49,14 +50,13 @@ const sum=(key:'fullMs'|'guidedMs')=>rows.reduce((n,r)=>n+r[key],0).toFixed(2)
 const summary={tasks,agreement:rows.filter(r=>r.agreement).length,feasible:rows.filter(r=>r.feasible).length,
   discovered:rows.filter(r=>r.discovered).length,repaired:rows.filter(r=>r.discovered&&r.initially==='INFEASIBLE').length,
   fullRequests:tasks*6,targetRequests:rows.reduce((n,r)=>n+r.reads.length,0)}
-writeFileSync('benchmarks/results.json',JSON.stringify({summary,rows},null,2)+'\n')
 console.log(summary)
 function losses(objective:string){
  const cohort=rows.filter(r=>r.objective===objective&&r.discovered)
  const worse=cohort.filter(r=>Number(r.gap)>0).sort((a,b)=>Number(b.gap)-Number(a.gap))
  return worse.length+'/'+cohort.length+' worse, largest gap '+(worse[0]?.gap??0)+' '+(objective==='cost'?'cents':'minutes')+' (seed '+(worse[0]?.seed??'none')+')'
 }
-writeFileSync('benchmarks/results.md',`# Synthetic catalog evaluation
+const report=`# Synthetic catalog evaluation
 
 Node ${process.version}, seeds 1–256. Reproduce with node benchmarks/run.ts. See [raw results](results.json) and [design](README.md).
 
@@ -70,5 +70,20 @@ Full retrieval agreed with the independent oracle on ${summary.agreement}/256 ou
 Guided search repaired ${summary.repaired} of ${rows.filter(r=>r.initially==='INFEASIBLE').length} initial failures. On ${rows.filter(r=>Number(r.gap)>0).length} discoveries the primary objective was worse than full retrieval. Raw gaps are cents for cost or minutes for finish. C requests the first unread alternative role implicated by the conflict and stops at feasibility or exhaustion of relevant catalogs. Its infeasibility labels apply only to the retrieved subset. This measures a synthetic policy using engine conflicts, independent of browser routing. There were zero external calls. No real-model trials, token measurements or cost estimates. Hypothesis A remains untested.
 
 Among verified discoveries, cost had ${losses('cost')}. Finish time had ${losses('finish')}. Inspect the named seeds in the raw rows. Timings include repeated solver calls for guided retrieval and exclude network and inference latency.
-`)
+`
+if(process.argv.includes('--check')){
+  const published=JSON.parse(readFileSync('benchmarks/results.json','utf8'))
+  assert.deepEqual(summary,published.summary)
+  assert.equal(published.rows.length,tasks)
+  function outcome({fullMs,guidedMs,...fields}:typeof rows[number]){
+    return fields
+  }
+  for(const [i,row] of rows.entries()){
+    assert.deepEqual(outcome(row),outcome(published.rows[i]),'Benchmark mismatch at seed '+row.seed)
+  }
+  console.log('All '+tasks+' outcomes match the published rows (excluding timings).')
+}else{
+  writeFileSync('benchmarks/results.json',JSON.stringify({summary,rows},null,2)+'\n')
+  writeFileSync('benchmarks/results.md',report)
+}
 if(summary.agreement!==tasks||rows.some(r=>r.falseGuided))process.exitCode=1
