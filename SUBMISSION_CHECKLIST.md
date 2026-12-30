@@ -38,3 +38,6 @@ Scripted Chrome runs exercised the deployed browser agents. Keyboard and emulate
 
 ### Updated rehearsal
 Confirm three agent reads without further traffic. Compare both workstations under both objectives. Use the new price comparison and certificate replay in updated captures. The earlier video predates these controls. Live trials remain blocked on an authorized model credential.
+
+### Evidence links · December 30
+[Stage 1 findings](submission/conformance.json) and [public interoperability run](https://github.com/Eman-Yousaf/labWeave/actions/runs/52720194152) cover all five updated sites with scripted inference. Screenshots now show the deployed comparison controls. The earlier silent video is still a rehearsal. No real model trials completed. Keep the sites available through January 18, 2027 at 17:00 Pacific per the published schedule and recheck the official rules before submission.

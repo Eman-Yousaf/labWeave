@@ -78,3 +78,5 @@ Run the [standalone SDK example](examples/onboard.ts) with Node 26. It introduce
 node examples/onboard.ts > /tmp/labweave-plan.json
 node engine/cli.ts /tmp/labweave-plan.json
 ```
+
+[Post-deployment checker findings](submission/conformance.json) · [Public Chrome interoperability](https://github.com/Eman-Yousaf/labWeave/actions/runs/52720194152) · [Budget conflict](submission/conflict.png) · [Repaired plan](submission/repaired.png) · [Mobile view](submission/mobile.png)
